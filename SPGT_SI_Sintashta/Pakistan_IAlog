@@ -1,0 +1,107 @@
+#affine mode: YES
+dates_wtjack -i Pakistan_IA -m /home/zulas/spgt.snp -s 0.001 -n 23 -l 0.450 -c 3 -r 77  -a 
+## affine mode
+chrom: 1  count: 149133;	chrom: 2  count: 160316;	chrom: 3  count: 130300;	chrom: 4  count: 114024;	chrom: 5  count: 117626;	chrom: 6  count: 128758;	chrom: 7  count: 101706;	chrom: 8  count: 107499;	chrom: 9  count: 88158;	chrom: 10  count: 99927;	chrom: 11  count: 93020;	chrom: 12  count: 89770;	chrom: 13  count: 64217;	chrom: 14  count: 60441;	chrom: 15  count: 59926;	chrom: 16  count: 66159;	chrom: 17  count: 51709;	chrom: 18  count: 56113;	chrom: 19  count: 34075;	chrom: 20  count: 49931;	chrom: 21  count: 27057;	chrom: 22  count: 28531;	chrom: 23  count: 63994;	
+
+Pop: Pakistan_IA
+Mean square error of fit
+dates_expfit -i Pakistan_IA.out:1 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 78  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 1:    1  149133.000000     33.008000
+Mean square error:     0.000000033
+dates_expfit -i Pakistan_IA.out:2 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 79  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 2:    2  160316.000000     33.097000
+Mean square error:     0.000000032
+dates_expfit -i Pakistan_IA.out:3 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 80  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 3:    3  130300.000000     33.052000
+Mean square error:     0.000000032
+dates_expfit -i Pakistan_IA.out:4 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 81  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 4:    4  114024.000000     33.184000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:5 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 82  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 5:    5  117626.000000     33.149000
+Mean square error:     0.000000031
+dates_expfit -i Pakistan_IA.out:6 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 83  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 6:    6  128758.000000     26.603000
+Mean square error:     0.000000028
+dates_expfit -i Pakistan_IA.out:7 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 84  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 7:    7  101706.000000     33.116000
+Mean square error:     0.000000032
+dates_expfit -i Pakistan_IA.out:8 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 85  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 8:    8  107499.000000     33.924000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:9 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 86  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 9:    9  88158.000000     33.541000
+Mean square error:     0.000000031
+dates_expfit -i Pakistan_IA.out:10 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 87  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 10:   10  99927.000000     33.052000
+Mean square error:     0.000000032
+dates_expfit -i Pakistan_IA.out:11 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 88  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 11:   11  93020.000000     33.256000
+Mean square error:     0.000000031
+dates_expfit -i Pakistan_IA.out:12 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 89  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 12:   12  89770.000000     32.976000
+Mean square error:     0.000000031
+dates_expfit -i Pakistan_IA.out:13 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 90  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 13:   13  64217.000000     33.363000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:14 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 91  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 14:   14  60441.000000     33.317000
+Mean square error:     0.000000029
+dates_expfit -i Pakistan_IA.out:15 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 92  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 15:   15  59926.000000     32.582000
+Mean square error:     0.000000031
+dates_expfit -i Pakistan_IA.out:16 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 93  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 16:   16  66159.000000     32.999000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:17 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 94  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 17:   17  51709.000000     32.544000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:18 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 95  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 18:   18  56113.000000     33.277000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:19 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 96  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 19:   19  34075.000000     33.265000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:20 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 97  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 20:   20  49931.000000     33.098000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:21 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 98  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 21:   21  27057.000000     33.072000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:22 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 99  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 22:   22  28531.000000     33.140000
+Mean square error:     0.000000030
+dates_expfit -i Pakistan_IA.out:23 -n 1 -o Pakistan_IA.fit -l 0.450 -c 3 -r 100  -a  -s 0.001 >>expfit_Pakistan_IA.log
+Chr 23:   23  63994.000000     33.010000
+Mean square error:     0.000000028
+Overall: dates_expfit -i Pakistan_IA.out -n 1 -o Pakistan_IA.fit -l 0.450  -a  -r 77 -c 3 -s 0.001 >expfit_Pakistan_IA.flog
+32.861
+
+Jackknife summary:
+  1  149133.000000     33.008000
+  2  160316.000000     33.097000
+  3  130300.000000     33.052000
+  4  114024.000000     33.184000
+  5  117626.000000     33.149000
+  6  128758.000000     26.603000
+  7  101706.000000     33.116000
+  8  107499.000000     33.924000
+  9  88158.000000     33.541000
+ 10  99927.000000     33.052000
+ 11  93020.000000     33.256000
+ 12  89770.000000     32.976000
+ 13  64217.000000     33.363000
+ 14  60441.000000     33.317000
+ 15  59926.000000     32.582000
+ 16  66159.000000     32.999000
+ 17  51709.000000     32.544000
+ 18  56113.000000     33.277000
+ 19  34075.000000     33.265000
+ 20  49931.000000     33.098000
+ 21  27057.000000     33.072000
+ 22  28531.000000     33.140000
+ 23  63994.000000     33.010000
+ jmean:     32.897 std. err:      5.262 jmean (years):    954.013 std. err(years):    152.598
+dates_plot -i Pakistan_IA -s 0.001 -l 0.450 -h 20 -r 77  -a  -c 3
+#affine mode: YES
+dates_expfit -i Pakistan_IA.out -n 1 -o Pakistan_IA.fit -l 0.450 -s 0.001  -a  -c 3 -r 77 >Pakistan_IA_expfit.log

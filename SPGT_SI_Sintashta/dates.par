@@ -1,0 +1,17 @@
+genotypename:   spgt.geno
+snpname:        spgt.snp
+indivname:      spgt.ind
+admixlist: admix	
+binsize:	0.001
+maxdis:		1.0
+seed:		77
+runmode:	1
+chithresh:	0.0
+mincount:	1
+zdipcorrmode:	YES
+qbin:		10
+runfit:  YES 
+afffit:  YES 
+lovalfit:  0.45 
+numchrom: 23
+jackknife: YES

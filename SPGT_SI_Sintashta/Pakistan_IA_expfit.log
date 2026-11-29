@@ -1,0 +1,13 @@
+dates_expfit version: 210
+step (Morgans) ::     0.001000
+fitting 1 exponentials + affine
+after initialization:     0.000000     0.968 
+gslsetup called
+gslans:   21     0.000000
+    0.969 
+error sd:     0.000172
+halflife:    21.755 
+mean (generations):    32.861 
+    0.003840454     0.000035350 
+nrmsd:     0.053
+##end of run

@@ -54,7 +54,7 @@ The pipeline evaluates single-decay residual normality ($p$-value) and $\Delta\t
 | $< 0.001$ | $> 6.0$ | $T1$ Invalid/Zero, $T2$ Valid | `Double_Gen_2` ($\pm \text{SE}_2$) *(Fallback)* | `-` |
 | $< 0.001$ | $> 6.0$ | Both Invalid/Zero | `-` | `-` |
 
-*Note: Any parameter estimate with $\text{mean} / \text{SE} < 2.0$ or value $\le 0$ is considered invalid and excluded.*
+*Note: Any parameter estimate with mean/SE (otherwise called Z Score) < 2.0 or value= 0 (failed fit) is considered invalid and excluded.*
 
 ---
 

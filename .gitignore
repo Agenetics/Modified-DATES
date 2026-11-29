@@ -1,0 +1,24 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+dates_env/
+
+# Output Excel & Plots
+python_fit_results/
+*_point_debug.xlsx
+summary_fits.xlsx
+combined_summary_fits.xlsx
+*.png
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,7 @@
+FEED THE PARENT FOLDER PATH TO THE .PY FILE (dates_modified_fit.py --path /path to/SPGT_SI_SINTASHTA).
+
+If successful, it will create python_fit_results folder and put 2 output files inside it. That's the only output from this program.
+
+All the other files in this folder are from the original DATESv4010 output. 
+
+This program merely uses the DATES output and improves the fit it possible, and gives 2 admixture dates if it so detects.

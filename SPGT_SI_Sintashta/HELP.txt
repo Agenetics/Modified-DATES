@@ -5,3 +5,5 @@ If successful, it will create python_fit_results folder and put 2 output files i
 All the other files in this folder are from the original DATESv4010 output. 
 
 This program merely uses the DATES output and improves the fit it possible, and gives 2 admixture dates if it so detects.
+
+In the xlsx output file, the main outputs are the last 4 columns.. Chosen T1 (in generations ago) +- SE, Chosen T2 +-SE. 

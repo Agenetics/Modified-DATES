@@ -113,15 +113,6 @@ For chromosomal jackknife SEs to calculate properly, keep each sample's chromoso
 
 ---
 
-## Chromosomal Jackknife Method (`dowtjack`)
-
-For a full-genome generation estimate $g_{\text{full}}$ (where generations $= \lambda \times 100$) and leave-one-chromosome-out estimates $g_i$ with SNP weights $w_i$:
-
-$$h_i = \frac{\sum_j w_j}{w_i}, \quad g^*_i = h_i g_{\text{full}} - (h_i - 1.0) g_i$$
-
-$$\text{Var}(g) = \frac{1}{N} \sum_{i=1}^{N} \frac{(g^*_i - \bar{g}^*)^2}{h_i - 1.0}, \quad \text{SE} = \sqrt{\text{Var}(g)}$$
-
----
 
 ## License
 

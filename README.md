@@ -76,7 +76,7 @@ python dates_modified_fit.py --path "'\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_
 - **`--max_dist`:** Filters out long genetic distances (in cM) where background correlation noise can flatten the curve and inflate residual variance.
 
 ```bash
-python dates_modified_fit.py --path "/path/to/data" --min_dist 0.5 --max_dist 40.0
+python dates_modified_fit.py --path "/path/to/data" --min_dist 0.45 --max_dist 100.0
 ```
 
 ### 5. Enabling Point-by-Point Debug Workbooks (`--debug_excel`)

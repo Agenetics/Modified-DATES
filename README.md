@@ -1,18 +1,20 @@
 # Modified-DATES Fit Pipeline
 
-An automated analysis pipeline for fitting single- and double-exponential decay models to DATES (Distribution of Ancestry Lengths Date Estimation) ancestry covariance curves. It calculates exact weighted chromosomal jackknife standard errors using the Reich Lab `dowtjack` algorithm, tests residual normality via Shapiro-Wilk, produces publication-ready plots, and exports compact Excel summary workbooks.
+An automated analysis pipeline for fitting single- and double-exponential decay models to DATES (Distribution of Ancestry Lengths Date Estimation) ancestry covariance curves. It calculates exact weighted chromosomal jackknife standard errors using the Reich Lab `dowtjack` algorithm, applies automated model selection and quality filtering (`Chosen_T1`, `Chosen_T2`, `Chosen_T1_SE`, `Chosen_T2_SE`), tests residual normality via Shapiro-Wilk, generates single-screen formatted Excel workbooks, and produces publication-ready visual plots.
 
 ---
 
 ## Key Features
 
-- **Exact Reich Lab Chromosomal Jackknife Standard Error (`dowtjack`):** Computes standard errors from chromosomal leave-one-out files (`.out:1..23` or `.out.1..23`) weighted by per-chromosome SNP counts extracted from `.map`, `.bim`, or `.snp` files. Strict mode logs an `[ERROR]` and returns `NaN` rather than falling back to distance-block jackknife if fewer than 3 valid chromosomal fits are found.
-- **Side-by-Side Single & Double Exponential Fitting:** Fits both 1-exponential ($y(d) = A e^{-\lambda d} + c$) and 2-exponential ($y(d) = A_1 e^{-\lambda_1 d} + A_2 e^{-\lambda_2 d} + c$) models and places all parameters side-by-side in a single row per sample.
-- **Multi-Folder Batch Execution (`--dir_list`):** Reads a text file containing one directory path per line, processes each folder sequentially, writes per-folder outputs to `<folder>/python_fit_results/`, and aggregates all rows into `combined_summary_fits.xlsx`.
-- **Automatic Path Sanitization:** Strips leading/trailing whitespace and surrounding single/double quotes, and converts backslashes (`\`) to forward slashes (`/`)—helpful when pasting Windows or WSL paths.
-- **Residual Normality & Model Comparison:** Computes Shapiro-Wilk test statistics and $p$-values (formatted to 4 decimal places in both plots and Excel) along with $\Delta\text{AIC}_{1v2} = \text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$.
-- **Single-Screen Compact Excel Formatting:** Formats `summary_fits.xlsx` / `combined_summary_fits.xlsx` with **Folder** as Column 1, wrapped headers (32pt row height), compact data-driven column widths, and color-coded cells for Shapiro-Wilk $p$-values and $\Delta\text{AIC}_{1v2}$.
-- **Optional Point-by-Point Debug Export (`--debug_excel`):** Exports `<sample_stem>_point_debug.xlsx` containing distance, observed covariance, predictions, and residuals for both models.
+- **Centralized Parameter Configuration:** All path defaults, distance cutoffs, optimization bounds, model-selection thresholds, and Excel formatting constants are centralized at the top of the script for easy auditing and tuning.
+- **Automated Parameter Selection (`Chosen_T1`, `Chosen_T2`) & SE Tracking:** Automatically evaluates single-decay residual normality ($p$-value cutoff `$0.001$`) and relative model parsimony ($\Delta\text{AIC}_{1v2}$ cutoff `$6.0$`), enforces a minimum signal-to-noise ratio ($\text{mean} / \text{SE} \ge 2.0$) and positive parameter bounds ($> 0$), and outputs `Chosen_T1`, `Chosen_T2`, `Chosen_T1_SE`, and `Chosen_T2_SE`.
+- **Double-Decay Component Fallback ($T2 \to T1$):** When double-decay fitting is indicated but $T1$ (`Double_Gen_1`) is invalid or zero ($\le 0$ or $Z < 2.0$) while $T2$ (`Double_Gen_2`) is valid ($> 0$ and $Z \ge 2.0$), the pipeline automatically populates `Chosen_T1` with `Double_Gen_2` (`Chosen_T1_SE` = `Double_Gen_2_SE`) and leaves `Chosen_T2` / `Chosen_T2_SE` blank (`-`).
+- **Exact Reich Lab Chromosomal Jackknife SE (`dowtjack`):** Computes standard errors directly from chromosomal leave-one-out files (`.out:1..23` or `.out.1..23`) weighted by per-chromosome SNP counts from `.map`, `.bim`, or `.snp` files (defaulting to weight `1.0` per chromosome if no map file is present). Strict mode logs an `[ERROR]` and returns `NaN` rather than using distance-block fallback if fewer than 3 valid chromosomal fits exist.
+- **Side-by-Side Dual-Model Fitting:** Fits both 1-exponential ($y(d) = A e^{-\lambda d} + c$) and 2-exponential ($y(d) = A_1 e^{-\lambda_1 d} + A_2 e^{-\lambda_2 d} + c$) decay models simultaneously and writes all parameters side-by-side into a single output row per sample.
+- **Multi-Directory Batch Execution (`--dir_list`):** Reads a text file containing directory paths (one per line), processes each folder sequentially, outputs per-folder plots and optional debug files to `<folder>/python_fit_results/`, and aggregates all rows into `combined_summary_fits.xlsx`.
+- **Cross-Platform Path Sanitization:** Automatically strips leading/trailing whitespace, removes single or double quotes, and converts Windows backslashes (`\`) to Unix forward slashes (`/`).
+- **Compact Single-Screen Excel Formatting:** Formats summary workbooks with **Folder** as Column 1, text-wrapped headers (32pt height), data-driven column widths (9–14 width), 4-decimal Shapiro-Wilk $p$-values, and conditional color highlighting.
+- **Optional Point-by-Point Debugging (`--debug_excel`):** Exports `<sample_stem>_point_debug.xlsx` containing exact per-distance observed covariance, predicted values, and residual vectors for both models.
 
 ---
 
@@ -20,10 +22,7 @@ An automated analysis pipeline for fitting single- and double-exponential decay 
 
 ### Prerequisites
 
-- Python 3.8 or newer
-- Required Python packages: `numpy`, `pandas`, `scipy`, `matplotlib`, `openpyxl`
-
-Clone the repository and install dependencies:
+Python 3.8 or higher is required. Clone this repository and install the dependencies:
 
 ```bash
 git clone https://github.com/Agenetics/Modified-DATES.git
@@ -31,89 +30,113 @@ cd Modified-DATES
 pip install -r requirements.txt
 ```
 
-If you don't have a `requirements.txt` yet, you can install directly:
-
-```bash
-pip install numpy pandas scipy matplotlib openpyxl
+### `requirements.txt`
+```text
+numpy>=1.20.0
+pandas>=1.3.0
+scipy>=1.7.0
+matplotlib>=3.4.0
+openpyxl>=3.0.0
 ```
 
 ---
 
-## Usage & Practical Tips
+## Automated Model Selection Logic (`Chosen_T1` & `Chosen_T2`)
 
-### 1. Single Folder Mode
+The pipeline evaluates single-decay residual normality ($p$-value) and $\Delta\text{AIC}_{1v2} = \text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$ to decide model assignment:
+
+| Single Shapiro $p$ | $\Delta\text{AIC}_{1v2}$ | Candidate Double Fits ($Z \ge 2.0, > 0$) | `Chosen_T1` & `Chosen_T1_SE` | `Chosen_T2` & `Chosen_T2_SE` |
+| :---: | :---: | :---: | :---: | :---: |
+| $> 0.001$ | Any | Any | `Single_Gen_1` ($\pm \text{SE}$) | `-` |
+| $< 0.001$ | $\le 6.0$ | Any | `Single_Gen_1` ($\pm \text{SE}$) | `-` |
+| $< 0.001$ | $> 6.0$ | $T1$ Valid, $T2$ Valid | `Double_Gen_1` ($\pm \text{SE}_1$) | `Double_Gen_2` ($\pm \text{SE}_2$) |
+| $< 0.001$ | $> 6.0$ | $T1$ Valid, $T2$ Invalid | `Double_Gen_1` ($\pm \text{SE}_1$) | `-` |
+| $< 0.001$ | $> 6.0$ | $T1$ Invalid/Zero, $T2$ Valid | `Double_Gen_2` ($\pm \text{SE}_2$) *(Fallback)* | `-` |
+| $< 0.001$ | $> 6.0$ | Both Invalid/Zero | `-` | `-` |
+
+*Note: Any parameter estimate with $\text{mean} / \text{SE} < 2.0$ or value $\le 0$ is considered invalid and excluded.*
+
+---
+
+## Complete Usage Guide & Practical Tips
+
+### 1. Single Folder Execution
 Run on a single directory containing DATES output files (`.fit`, `.txt`, `.dates`, `.dat`, `.csv`):
 
 ```bash
 python dates_modified_fit.py --path "/path/to/dates_output_folder"
 ```
 
-### 2. Multi-Folder Batch Mode (`--dir_list`)
-Create a text file (for example, `folder_list.txt`) with one folder path per line:
+### 2. Multi-Folder Batch Execution (`--dir_list`)
+Create a plain text file (e.g., `folder_list.txt`) listing directory paths (one per line):
 
 ```text
 /home/user/data/SPGT_SI_Sintashta
 /home/user/data/SPGT_SI_Andronovo
-# Comment lines and blank lines are ignored
+# Comment lines starting with # and blank lines are ignored
 /home/user/data/SPGT_SI_Yamnaya
 ```
 
-Run the batch pipeline:
+Execute batch processing:
 
 ```bash
 python dates_modified_fit.py --dir_list folder_list.txt
 ```
 
-### 3. Working with Windows / WSL Paths & Quotes
-You can paste paths with quotes or backslashes directly into `--path` or inside `--dir_list` files:
+### 3. Path Sanitization & Windows / WSL Usage
+You can copy-paste raw paths directly from Windows File Explorer or WSL, including paths containing quotes or backslashes:
 
 ```bash
 python dates_modified_fit.py --path "'\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta'"
 ```
 
-### 4. Tuning Genetic Distance Cutoffs (`--min_dist` & `--max_dist`)
-- **`--min_dist`:** Filters out very short genetic distances (in cM) where short-range LD or binning artifacts may appear.
-- **`--max_dist`:** Filters out long genetic distances (in cM) where background correlation noise can flatten the curve and inflate residual variance.
+### 4. Genetic Distance Range Tuning (`--min_dist` & `--max_dist`)
+- **`--min_dist`:** Excludes short distances (e.g., $<0.45\text{ cM}$) to eliminate short-range linkage disequilibrium (LD) noise or binning artifacts.
+- **`--max_dist`:** Excludes long distances (e.g., $>100.0\text{ cM}$) where background correlation flattens out, preventing residual variance from distorting the rate constant $\lambda$.
 
 ```bash
 python dates_modified_fit.py --path "/path/to/data" --min_dist 0.45 --max_dist 100.0
 ```
 
 ### 5. Enabling Point-by-Point Debug Workbooks (`--debug_excel`)
-Debug workbooks are disabled by default to keep output folders clean. Turn them on when inspecting curve residuals point by point:
+By default, debug point-by-point exports are turned off to keep output folders clean. Pass `--debug_excel` to generate `<sample_stem>_point_debug.xlsx` workbooks detailing raw observed values, predictions, and residuals for every distance bin:
 
 ```bash
 python dates_modified_fit.py --path "/path/to/data" --debug_excel
 ```
 
-### 6. Jackknife File Naming Tip
-For chromosomal jackknife SEs to calculate properly, keep each sample's chromosomal output files (e.g., `SampleName.out:1` through `SampleName.out:23` or `SampleName.out.1` through `SampleName.out.23`) and a companion `.map`, `.bim`, or `.snp` file in the same folder as the main `.fit`/`.txt` file.
-
 ---
 
-## Command Line Arguments
+## Command Line Arguments Reference
 
 | Argument | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `--path` | `str` | `\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta` | Target directory path for single-folder mode. |
-| `--dir_list` | `str` | `None` | Path to a text file with directory paths (one per line) for multi-folder runs. |
-| `--min_dist` | `float` | `0.45` | Minimum genetic distance (cM) included in curve fitting. |
-| `--max_dist` | `float` | `100.0` | Maximum genetic distance (cM) included in curve fitting. |
-| `--n_runs` | `int` | `100` | Number of multi-start optimization runs for the double-exponential fit. |
-| `--debug_excel` | `flag` | `False` | Export `<sample_stem>_point_debug.xlsx` for each processed sample. |
+| `--path` | `str` | `\\wsl.localhost\...` | Target directory path containing DATES files (Single-folder mode). |
+| `--dir_list` | `str` | `None` | Path to text file listing directory paths (one per line) for batch execution. |
+| `--min_dist` | `float` | `0.45` | Minimum genetic distance in Centimorgans (cM) included in curve fitting. |
+| `--max_dist` | `float` | `100.0` | Maximum genetic distance in Centimorgans (cM) included in curve fitting. |
+| `--n_runs` | `int` | `100` | Multi-start random initialization iterations for 2-exponential fitting. |
+| `--debug_excel` | `flag` | `False` | Exports point-by-point observed vs. predicted Excel debug files per sample. |
 
 ---
 
-## Output Files
+## Output File Structure
 
-- **Per-Folder Plots (`<folder>/python_fit_results/<sample_stem>_fit.png`):** Two-panel figure showing observed covariance with 1-exponential and 2-exponential curves (including generation estimates $\pm \text{SE}$, $\text{AIC}$, and 4-decimal Shapiro-Wilk $p$-values) on top, and residuals vs. distance (cM) below.
-- **Single-Folder Summary (`<folder>/python_fit_results/summary_fits.xlsx`):** Formatted summary workbook with one row per sample and side-by-side 1-Exp and 2-Exp columns.
-- **Multi-Folder Master Summary (`./combined_summary_fits.xlsx`):** Aggregated workbook in the current working directory combining results across all folders processed via `--dir_list`.
-- **Optional Debug Workbook (`<folder>/python_fit_results/<sample_stem>_point_debug.xlsx`):** Point-by-point table with `Distance_cM`, `Observed_Covariance`, `Single_Exp_Pred`, `Single_Exp_Residual`, `Double_Exp_Pred`, and `Double_Exp_Residual`.
+Within each processed directory, output files are stored inside a `python_fit_results/` folder:
+
+1. **`<sample_stem>_fit.png`:** High-resolution dual-panel plot:
+   - *Top Panel:* Observed covariance scatter plot alongside 1-exponential (red dashed) and 2-exponential (blue solid) fitted curves, annotated with generation estimates ($\text{gen} \pm \text{SE}$), AIC values, and Shapiro-Wilk $p$-values formatted to 4 decimal places.
+   - *Bottom Panel:* Residual distributions ($y_{\text{observed}} - y_{\text{predicted}}$) plotted against distance for both models.
+2. **`summary_fits.xlsx`** (or **`combined_summary_fits.xlsx`** for `--dir_list`): Formatted Excel report organizing sample metrics into a single row per sample:
+   - **Folder Name** as Column 1.
+   - **Side-by-side model metrics** for 1-Exp and 2-Exp models: Generations ($\lambda \times 100$), Jackknife Standard Errors ($\text{SE}$), Amplitudes ($A$), Offsets ($c$), $R^2$, $\text{AIC}$, Shapiro-Wilk Statistics, and Shapiro-Wilk $p$-values (4 decimal places).
+   - **Model comparison:** $\Delta\text{AIC}_{1v2} = \text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$.
+   - **Chosen Model Parameters:** `Chosen_T1`, `Chosen_T2`, `Chosen_T1_SE`, and `Chosen_T2_SE`.
+   - **Conditional formatting:** Green fill for valid Shapiro $p > 0.001$ and decisive $\Delta\text{AIC} \ge 6.0$; red fill for non-normal residuals or negative $\Delta\text{AIC}$; yellow fill for intermediate $\Delta\text{AIC}$.
+3. **`<sample_stem>_point_debug.xlsx`** *(Optional)*: Point-by-point table with columns `Distance_cM`, `Observed_Covariance`, `Single_Exp_Pred`, `Single_Exp_Residual`, `Double_Exp_Pred`, and `Double_Exp_Residual`.
 
 ---
-
 
 ## License
 
-This project is released under a **Non-Commercial MIT License**. It is free for academic, educational, and personal non-commercial research; commercial use is prohibited without prior written permission. See the [LICENSE](LICENSE) file for full terms.
+This project is released under the **Non-Commercial MIT License**. It is free for academic, educational, and personal non-commercial research; commercial use is prohibited without prior written permission. See the [LICENSE](LICENSE) file for full terms.

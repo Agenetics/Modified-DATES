@@ -1,6 +1,8 @@
-# Build #2026.11.29.16 - DATESFit Pipeline (Path Sanitization & Slash Normalization)
-# Features: Path quote stripping (' and ") and slash flipping (\ to /), Multi-Folder List (--dir_list),
-# Master Excel Export, Side-by-Side Model Output, Folder Name Column 1, 4-Decimal Shapiro P.
+# Build #2026.11.30.01 - DATESFit Pipeline (Chosen T1/T2 + Chosen T1/T2 SE Columns)
+# Features: Top-level configuration block for defaults & model-selection assumptions,
+# Path quote stripping & slash normalization, Multi-Folder List (--dir_list),
+# Master Excel Export, Side-by-Side Model Output, Folder Name Column 1,
+# Chosen T1, Chosen T2, Chosen T1 SE, Chosen T2 SE.
 
 import argparse
 import glob
@@ -17,12 +19,50 @@ import pandas as pd
 from scipy.optimize import curve_fit
 from scipy.stats import shapiro
 
+# ==============================================================================
+# DEFAULT PARAMETERS & MODEL SELECTION ASSUMPTIONS
+# ==============================================================================
+# Path & File Discovery Defaults
+DEFAULT_PATH = r"\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta"
+DEFAULT_DIR_LIST = None
+DEFAULT_OUTPUT_SUBDIR = "python_fit_results"
+DEFAULT_MASTER_DIR_LIST_EXCEL = "combined_summary_fits.xlsx"
+DEFAULT_SUMMARY_EXCEL_NAME = "summary_fits.xlsx"
+FILE_EXTENSIONS = ["*.fit", "*.txt", "*.dates", "*.dat", "*.csv"]
+JACKKNIFE_PATTERNS = ["{stem}.out:*", "{stem}.out.*", "{stem}.ou:*", "{stem}.ou.*"]
+MAP_FILE_PATTERNS = ["*.map", "*.snp", "*.bim"]
+
+# Distance Filtering & Fitting Defaults
+DEFAULT_MIN_DIST = 0.45          # Minimum genetic distance in cM
+DEFAULT_MAX_DIST = 100.0         # Maximum genetic distance in cM
+MIN_DATA_POINTS = 6              # Minimum filtered bins required to fit a sample
+MIN_SHAPIRO_POINTS = 3           # Minimum points required for Shapiro-Wilk test
+DEFAULT_N_RUNS = 100             # Multi-start iterations for double exponential fit
+SINGLE_EXP_BOUNDS = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
+DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
+MIN_VALID_JACKKNIFE_CHROMS = 3   # Minimum valid chromosomal fits required for SE
+
+# Chosen T1 / Chosen T2 Selection & Quality Assumptions
+SHAPIRO_P_THRESHOLD = 0.001      # Single-decay Shapiro-Wilk p-value cutoff
+DELTA_AIC_THRESHOLD = 6.0        # Delta AIC (Single - Double) cutoff when p < 0.001
+MIN_MEAN_TO_SE_RATIO = 2.0       # Minimum mean / SE (Z) ratio required to retain T1 or T2
+MIN_VALID_PARAM_VALUE = 0.0      # Minimum positive value required for a valid parameter (> 0)
+
+# Debugging & Excel Formatting Defaults
+DEFAULT_DEBUG_EXCEL = False
+EXCEL_HEADER_HEIGHT = 32
+EXCEL_ROW_HEIGHT = 20
+EXCEL_SHAPIRO_DECIMALS = 4
+EXCEL_DEFAULT_DECIMALS = 2
+EXCEL_DEBUG_VAL_DECIMALS = 6
+# ==============================================================================
+
 
 def clean_path_str(p_str):
   """Strips whitespace, surrounding single/double quotes, and replaces backslashes with forward slashes."""
   if not p_str:
-    return ''
-  return str(p_str).strip().strip('\'"').replace('\\', '/')
+    return ""
+  return str(p_str).strip().strip("'\"").replace("\\", "/")
 
 
 def single_exp(d, A, lam, c):
@@ -50,7 +90,7 @@ def compute_metrics(y_true, y_pred, num_params):
   else:
     aic, bic = np.nan, np.nan
 
-  if n >= 3:
+  if n >= MIN_SHAPIRO_POINTS:
     try:
       shapiro_stat, shapiro_p = shapiro(residuals)
     except Exception:
@@ -64,33 +104,33 @@ def compute_metrics(y_true, y_pred, num_params):
 def load_dates_file(file_path):
   """Parses DATES output text files."""
   try:
-    df = pd.read_csv(file_path, sep=r'\s+', comment='#', header=None)
-    df = df.apply(pd.to_numeric, errors='coerce').dropna()
+    df = pd.read_csv(file_path, sep=r"\s+", comment="#", header=None)
+    df = df.apply(pd.to_numeric, errors="coerce").dropna()
     if df.shape[1] < 2:
-      df = pd.read_csv(file_path, sep=',', comment='#', header=None)
-      df = df.apply(pd.to_numeric, errors='coerce').dropna()
+      df = pd.read_csv(file_path, sep=",", comment="#", header=None)
+      df = df.apply(pd.to_numeric, errors="coerce").dropna()
 
     d = df.iloc[:, 0].values
     y = df.iloc[:, 1].values
     return d, y
   except Exception as e:
-    raise IOError(f'Could not read file {file_path}: {e}')
+    raise IOError(f"Could not read file {file_path}: {e}")
 
 
 def get_chromosomal_jackknife_files(base_file_path):
   """Locates all .out:1..23 or .out.1..23 files matching the base sample stem."""
   base_path = Path(base_file_path)
-  stem = base_path.name.split('.')[0]
+  stem = base_path.name.split(".")[0]
   parent = base_path.parent
 
-  patterns = [f'{stem}.out:*', f'{stem}.out.*', f'{stem}.ou:*', f'{stem}.ou.*']
+  patterns = [pat.format(stem=stem) for pat in JACKKNIFE_PATTERNS]
   out_files = []
   for pat in patterns:
     out_files.extend(list(parent.glob(pat)))
 
   valid_files = []
   for f in set(out_files):
-    ext = re.split(r'[:.]', f.name)[-1]
+    ext = re.split(r"[:.]", f.name)[-1]
     if ext.isdigit():
       valid_files.append((int(ext), f))
 
@@ -101,11 +141,9 @@ def get_chromosomal_jackknife_files(base_file_path):
 def load_snp_weights(base_file_path):
   """Parses map/bim/snp files in parent directory to retrieve per-chromosome SNP counts."""
   parent = Path(base_file_path).parent
-  map_files = (
-      list(parent.glob('*.map'))
-      + list(parent.glob('*.snp'))
-      + list(parent.glob('*.bim'))
-  )
+  map_files = []
+  for pat in MAP_FILE_PATTERNS:
+    map_files.extend(list(parent.glob(pat)))
 
   counts = {}
   if not map_files:
@@ -113,9 +151,9 @@ def load_snp_weights(base_file_path):
 
   map_file = map_files[0]
   try:
-    with open(map_file, 'r') as f:
+    with open(map_file, "r") as f:
       for line in f:
-        if line.startswith('#'):
+        if line.startswith("#"):
           continue
         parts = line.strip().split()
         if len(parts) >= 2:
@@ -153,17 +191,22 @@ def dowtjack_se(g_full, g_jack, w_jack):
 
 
 def moorjani_jackknife_single(
-    base_file_path, d_full, y_full, popt_full, min_dist=0.5, max_dist=40.0
+    base_file_path,
+    d_full,
+    y_full,
+    popt_full,
+    min_dist=DEFAULT_MIN_DIST,
+    max_dist=DEFAULT_MAX_DIST,
 ):
   """Computes DATES chromosomal SE for Single-Exp model (strict, no distance fallback)."""
-  bounds = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
+  bounds = SINGLE_EXP_BOUNDS
   g_full = popt_full[1] * 100.0
   chrom_files = get_chromosomal_jackknife_files(base_file_path)
   snp_counts = load_snp_weights(base_file_path)
 
   if not chrom_files:
     print(
-        '  [ERROR] No chromosomal jackknife files (.out:1..23) found for'
+        "  [ERROR] No chromosomal jackknife files (.out:1..23) found for"
         f" '{Path(base_file_path).name}'!"
     )
     return np.nan
@@ -171,7 +214,7 @@ def moorjani_jackknife_single(
   g_jack, w_jack = [], []
   for c_file in chrom_files:
     try:
-      chr_num = int(re.split(r'[:.]', c_file.name)[-1])
+      chr_num = int(re.split(r"[:.]", c_file.name)[-1])
       d_c, y_c = load_dates_file(c_file)
       mask = (d_c >= min_dist) & (d_c <= max_dist)
       d_sub, y_sub = d_c[mask], y_c[mask]
@@ -186,9 +229,9 @@ def moorjani_jackknife_single(
     except Exception:
       continue
 
-  if len(g_jack) < 3:
+  if len(g_jack) < MIN_VALID_JACKKNIFE_CHROMS:
     print(
-        '  [ERROR] Insufficient valid chromosomal fits'
+        "  [ERROR] Insufficient valid chromosomal fits"
         f" ({len(g_jack)}/23) for '{Path(base_file_path).name}'!"
     )
     return np.nan
@@ -197,10 +240,15 @@ def moorjani_jackknife_single(
 
 
 def moorjani_jackknife_double(
-    base_file_path, d_full, y_full, popt_full, min_dist=0.5, max_dist=40.0
+    base_file_path,
+    d_full,
+    y_full,
+    popt_full,
+    min_dist=DEFAULT_MIN_DIST,
+    max_dist=DEFAULT_MAX_DIST,
 ):
   """Computes DATES chromosomal SEs for Double-Exp model (strict, no distance fallback)."""
-  bounds = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
+  bounds = DOUBLE_EXP_BOUNDS
   g1_full = min(popt_full[1], popt_full[3]) * 100.0
   g2_full = max(popt_full[1], popt_full[3]) * 100.0
 
@@ -209,7 +257,7 @@ def moorjani_jackknife_double(
 
   if not chrom_files:
     print(
-        '  [ERROR] No chromosomal jackknife files (.out:1..23) found for'
+        "  [ERROR] No chromosomal jackknife files (.out:1..23) found for"
         f" '{Path(base_file_path).name}'!"
     )
     return np.nan, np.nan
@@ -217,7 +265,7 @@ def moorjani_jackknife_double(
   g1_jack, g2_jack, w_jack = [], [], []
   for c_file in chrom_files:
     try:
-      chr_num = int(re.split(r'[:.]', c_file.name)[-1])
+      chr_num = int(re.split(r"[:.]", c_file.name)[-1])
       d_c, y_c = load_dates_file(c_file)
       mask = (d_c >= min_dist) & (d_c <= max_dist)
       d_sub, y_sub = d_c[mask], y_c[mask]
@@ -234,9 +282,9 @@ def moorjani_jackknife_double(
     except Exception:
       continue
 
-  if len(g1_jack) < 3:
+  if len(g1_jack) < MIN_VALID_JACKKNIFE_CHROMS:
     print(
-        '  [ERROR] Insufficient valid chromosomal fits'
+        "  [ERROR] Insufficient valid chromosomal fits"
         f" ({len(g1_jack)}/23) for '{Path(base_file_path).name}'!"
     )
     return np.nan, np.nan
@@ -247,14 +295,20 @@ def moorjani_jackknife_double(
   return se1, se2
 
 
-def trysinglefit(file_path, d, y, min_dist=0.5, max_dist=40.0):
+def trysinglefit(
+    file_path,
+    d,
+    y,
+    min_dist=DEFAULT_MIN_DIST,
+    max_dist=DEFAULT_MAX_DIST,
+):
   """Fits single exponential model and calculates Chromosomal Jackknife SE."""
   c_guess = np.min(y)
   A_guess = max(np.max(y) - c_guess, 1e-5)
   lam_guess = 0.05
   p0 = [A_guess, lam_guess, c_guess]
 
-  bounds = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
+  bounds = SINGLE_EXP_BOUNDS
 
   try:
     popt, pcov = curve_fit(single_exp, d, y, p0=p0, bounds=bounds, maxfev=10000)
@@ -267,33 +321,40 @@ def trysinglefit(file_path, d, y, min_dist=0.5, max_dist=40.0):
     )
 
     return {
-        'success': True,
-        'params': popt,
-        'A': popt[0],
-        'lambda': popt[1],
-        'c': popt[2],
-        'generations': generations,
-        'generations_se': generations_se,
-        'rss': rss,
-        'r2': r2,
-        'aic': aic,
-        'bic': bic,
-        'shapiro_stat': s_stat,
-        'shapiro_p': s_p,
-        'y_pred': y_pred,
+        "success": True,
+        "params": popt,
+        "A": popt[0],
+        "lambda": popt[1],
+        "c": popt[2],
+        "generations": generations,
+        "generations_se": generations_se,
+        "rss": rss,
+        "r2": r2,
+        "aic": aic,
+        "bic": bic,
+        "shapiro_stat": s_stat,
+        "shapiro_p": s_p,
+        "y_pred": y_pred,
     }
   except Exception as e:
-    return {'success': False, 'error': str(e)}
+    return {"success": False, "error": str(e)}
 
 
-def try100twofit(file_path, d, y, n_runs=100, min_dist=0.5, max_dist=40.0):
+def try100twofit(
+    file_path,
+    d,
+    y,
+    n_runs=DEFAULT_N_RUNS,
+    min_dist=DEFAULT_MIN_DIST,
+    max_dist=DEFAULT_MAX_DIST,
+):
   """Fits double exponential model via multi-start and calculates Chromosomal Jackknife SE."""
   best_result = None
   min_rss = np.inf
 
   c_base = np.min(y)
   A_base = max(np.max(y) - c_base, 1e-5)
-  bounds = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
+  bounds = DOUBLE_EXP_BOUNDS
 
   for i in range(n_runs):
     if i == 0:
@@ -321,36 +382,36 @@ def try100twofit(file_path, d, y, n_runs=100, min_dist=0.5, max_dist=40.0):
           A1, lam1, A2, lam2 = popt[0], popt[1], popt[2], popt[3]
 
         best_result = {
-            'popt': popt,
-            'A1': A1,
-            'lambda1': lam1,
-            'gen1': lam1 * 100.0,
-            'A2': A2,
-            'lambda2': lam2,
-            'gen2': lam2 * 100.0,
-            'c': popt[4],
-            'rss': rss,
-            'r2': r2,
-            'aic': aic,
-            'bic': bic,
-            'shapiro_stat': s_stat,
-            'shapiro_p': s_p,
-            'y_pred': y_pred,
+            "popt": popt,
+            "A1": A1,
+            "lambda1": lam1,
+            "gen1": lam1 * 100.0,
+            "A2": A2,
+            "lambda2": lam2,
+            "gen2": lam2 * 100.0,
+            "c": popt[4],
+            "rss": rss,
+            "r2": r2,
+            "aic": aic,
+            "bic": bic,
+            "shapiro_stat": s_stat,
+            "shapiro_p": s_p,
+            "y_pred": y_pred,
         }
     except Exception:
       continue
 
   if best_result is None:
-    return {'success': False, 'error': 'All optimization runs failed to converge.'}
+    return {"success": False, "error": "All optimization runs failed to converge."}
 
   gen1_se, gen2_se = moorjani_jackknife_double(
-      file_path, d, y, best_result['popt'], min_dist=min_dist, max_dist=max_dist
+      file_path, d, y, best_result["popt"], min_dist=min_dist, max_dist=max_dist
   )
 
-  best_result['success'] = True
-  best_result['params'] = best_result['popt']
-  best_result['gen1_se'] = gen1_se
-  best_result['gen2_se'] = gen2_se
+  best_result["success"] = True
+  best_result["params"] = best_result["popt"]
+  best_result["gen1_se"] = gen1_se
+  best_result["gen2_se"] = gen2_se
 
   return best_result
 
@@ -358,84 +419,85 @@ def try100twofit(file_path, d, y, n_runs=100, min_dist=0.5, max_dist=40.0):
 def export_point_debug_excel(file_stem, d, y, res1, res2, excel_path):
   """Exports a point-by-point Excel file for debugging."""
   single_pred = (
-      res1['y_pred'] if res1.get('success') else np.full_like(d, np.nan)
+      res1["y_pred"] if res1.get("success") else np.full_like(d, np.nan)
   )
-  single_res = (y - single_pred) if res1.get('success') else np.full_like(d, np.nan)
+  single_res = (y - single_pred) if res1.get("success") else np.full_like(d, np.nan)
 
   double_pred = (
-      res2['y_pred'] if res2.get('success') else np.full_like(d, np.nan)
+      res2["y_pred"] if res2.get("success") else np.full_like(d, np.nan)
   )
-  double_res = (y - double_pred) if res2.get('success') else np.full_like(d, np.nan)
+  double_res = (y - double_pred) if res2.get("success") else np.full_like(d, np.nan)
 
   df_points = pd.DataFrame({
-      'Distance_cM': d,
-      'Observed_Covariance': y,
-      'Single_Exp_Pred': single_pred,
-      'Single_Exp_Residual': single_res,
-      'Double_Exp_Pred': double_pred,
-      'Double_Exp_Residual': double_res,
+      "Distance_cM": d,
+      "Observed_Covariance": y,
+      "Single_Exp_Pred": single_pred,
+      "Single_Exp_Residual": single_res,
+      "Double_Exp_Pred": double_pred,
+      "Double_Exp_Residual": double_res,
   })
 
   wb = openpyxl.Workbook()
   ws = wb.active
-  ws.title = 'Point_by_Point_Debug'
+  ws.title = "Point_by_Point_Debug"
 
   headers = list(df_points.columns)
   ws.append(headers)
 
   header_fill = PatternFill(
-      start_color='1F4E79', end_color='1F4E79', fill_type='solid'
+      start_color="1F4E79", end_color="1F4E79", fill_type="solid"
   )
-  header_font = Font(name='Calibri', size=11, color='FFFFFF', bold=True)
+  header_font = Font(name="Calibri", size=11, color="FFFFFF", bold=True)
   border_thin = Border(
-      left=Side(style='thin', color='D9D9D9'),
-      right=Side(style='thin', color='D9D9D9'),
-      top=Side(style='thin', color='D9D9D9'),
-      bottom=Side(style='thin', color='D9D9D9'),
+      left=Side(style="thin", color="D9D9D9"),
+      right=Side(style="thin", color="D9D9D9"),
+      top=Side(style="thin", color="D9D9D9"),
+      bottom=Side(style="thin", color="D9D9D9"),
   )
 
   for col_idx in range(1, len(headers) + 1):
     cell = ws.cell(row=1, column=col_idx)
     cell.fill = header_fill
     cell.font = header_font
-    cell.alignment = Alignment(horizontal='center', vertical='center')
+    cell.alignment = Alignment(horizontal="center", vertical="center")
 
+  val_fmt = "0." + ("0" * EXCEL_DEBUG_VAL_DECIMALS)
   for row_idx, row_data in enumerate(df_points.values, start=2):
     for col_idx, val in enumerate(row_data, start=1):
       cell = ws.cell(row=row_idx, column=col_idx)
       if np.isnan(val):
-        cell.value = '-'
-        cell.alignment = Alignment(horizontal='center')
+        cell.value = "-"
+        cell.alignment = Alignment(horizontal="center")
       else:
         cell.value = float(val)
-        cell.number_format = '0.00' if col_idx == 1 else '0.000000'
-        cell.alignment = Alignment(horizontal='right')
+        cell.number_format = "0.00" if col_idx == 1 else val_fmt
+        cell.alignment = Alignment(horizontal="right")
       cell.border = border_thin
 
   for col in ws.columns:
-    max_len = max(len(str(cell.value or '')) for cell in col)
+    max_len = max(len(str(cell.value or "")) for cell in col)
     col_letter = get_column_letter(col[0].column)
     ws.column_dimensions[col_letter].width = max(max_len + 3, 16)
 
   wb.save(excel_path)
-  print(f'  [DEBUG] Exported point-by-point file: {excel_path.name}')
+  print(f"  [DEBUG] Exported point-by-point file: {excel_path.name}")
 
 
 def plot_fit(d, y, single_res, double_res, title, save_path=None):
   """Generates exponential fit plot with dual residual sub-panel, formatted to 4 decimals for Shapiro-Wilk p-value."""
   fig, (ax1, ax2) = plt.subplots(
-      2, 1, figsize=(8, 7), gridspec_kw={'height_ratios': [3, 1]}, sharex=True
+      2, 1, figsize=(8, 7), gridspec_kw={"height_ratios": [3, 1]}, sharex=True
   )
 
-  ax1.scatter(d, y, color='black', alpha=0.6, s=18, label='Observed Covariance')
+  ax1.scatter(d, y, color="black", alpha=0.6, s=18, label="Observed Covariance")
   d_smooth = np.linspace(np.min(d), np.max(d), 300)
 
-  if single_res.get('success'):
-    y_single_smooth = single_exp(d_smooth, *single_res['params'])
+  if single_res.get("success"):
+    y_single_smooth = single_exp(d_smooth, *single_res["params"])
     ax1.plot(
         d_smooth,
         y_single_smooth,
-        'r--',
+        "r--",
         linewidth=2,
         label=(
             f"1-Exp: {single_res['generations']:.2f}±{single_res['generations_se']:.2f}"
@@ -444,12 +506,12 @@ def plot_fit(d, y, single_res, double_res, title, save_path=None):
         ),
     )
 
-  if double_res.get('success'):
-    y_double_smooth = double_exp(d_smooth, *double_res['params'])
+  if double_res.get("success"):
+    y_double_smooth = double_exp(d_smooth, *double_res["params"])
     ax1.plot(
         d_smooth,
         y_double_smooth,
-        'b-',
+        "b-",
         linewidth=2,
         label=(
             f"2-Exp: {double_res['gen1']:.2f}±{double_res['gen1_se']:.2f} &"
@@ -458,41 +520,41 @@ def plot_fit(d, y, single_res, double_res, title, save_path=None):
         ),
     )
 
-  ax1.set_ylabel('Ancestry Covariance / Correlation')
-  ax1.set_title(title, fontsize=12, fontweight='bold')
-  ax1.legend(loc='best', frameon=True)
-  ax1.grid(True, linestyle=':', alpha=0.5)
+  ax1.set_ylabel("Ancestry Covariance / Correlation")
+  ax1.set_title(title, fontsize=12, fontweight="bold")
+  ax1.legend(loc="best", frameon=True)
+  ax1.grid(True, linestyle=":", alpha=0.5)
 
-  ax2.axhline(0, color='gray', linestyle='--', alpha=0.7)
+  ax2.axhline(0, color="gray", linestyle="--", alpha=0.7)
 
-  if single_res.get('success'):
-    res_single = y - single_res['y_pred']
+  if single_res.get("success"):
+    res_single = y - single_res["y_pred"]
     ax2.scatter(
         d,
         res_single,
-        color='red',
-        marker='o',
+        color="red",
+        marker="o",
         s=14,
         alpha=0.6,
-        label='1-Exp Residuals',
+        label="1-Exp Residuals",
     )
 
-  if double_res.get('success'):
-    res_double = y - double_res['y_pred']
+  if double_res.get("success"):
+    res_double = y - double_res["y_pred"]
     ax2.scatter(
         d,
         res_double,
-        color='blue',
-        marker='s',
+        color="blue",
+        marker="s",
         s=14,
         alpha=0.6,
-        label='2-Exp Residuals',
+        label="2-Exp Residuals",
     )
 
-  ax2.set_xlabel('Distance (cM)')
-  ax2.set_ylabel('Residuals')
-  ax2.legend(loc='best', frameon=True, fontsize=9)
-  ax2.grid(True, linestyle=':', alpha=0.5)
+  ax2.set_xlabel("Distance (cM)")
+  ax2.set_ylabel("Residuals")
+  ax2.legend(loc="best", frameon=True, fontsize=9)
+  ax2.grid(True, linestyle=":", alpha=0.5)
 
   plt.tight_layout()
 
@@ -503,91 +565,156 @@ def plot_fit(d, y, single_res, double_res, title, save_path=None):
     plt.show()
 
 
+def is_valid_param(val, se):
+  """Checks whether a parameter estimate is finite, > MIN_VALID_PARAM_VALUE, and has mean/SE >= MIN_MEAN_TO_SE_RATIO."""
+  if val is None or se is None:
+    return False
+  if np.isnan(val) or np.isnan(se):
+    return False
+  if val <= MIN_VALID_PARAM_VALUE or se <= 0.0:
+    return False
+  if (val / se) < MIN_MEAN_TO_SE_RATIO:
+    return False
+  return True
+
+
+def determine_chosen_t1_t2_and_se(row):
+  """Applies model selection rules for Chosen_T1, Chosen_T2, Chosen_T1_SE, and Chosen_T2_SE.
+
+  Returns (t1, t2, t1_se, t2_se).
+  """
+  s_p = row.get("Single_Shapiro_P", np.nan)
+  d_aic = row.get("Delta_AIC_1v2", np.nan)
+
+  t1 = np.nan
+  t2 = np.nan
+  t1_se = np.nan
+  t2_se = np.nan
+
+  if np.isnan(s_p):
+    return t1, t2, t1_se, t2_se
+
+  use_double = (s_p < SHAPIRO_P_THRESHOLD) and (
+      not np.isnan(d_aic) and d_aic > DELTA_AIC_THRESHOLD
+  )
+
+  if not use_double:
+    g1 = row.get("Single_Gen_1", np.nan)
+    se1 = row.get("Single_Gen_1_SE", np.nan)
+    if is_valid_param(g1, se1):
+      t1 = g1
+      t1_se = se1
+  else:
+    d_g1 = row.get("Double_Gen_1", np.nan)
+    d_se1 = row.get("Double_Gen_1_SE", np.nan)
+    d_g2 = row.get("Double_Gen_2", np.nan)
+    d_se2 = row.get("Double_Gen_2_SE", np.nan)
+
+    valid_d1 = is_valid_param(d_g1, d_se1)
+    valid_d2 = is_valid_param(d_g2, d_se2)
+
+    if valid_d1 and valid_d2:
+      t1 = d_g1
+      t1_se = d_se1
+      t2 = d_g2
+      t2_se = d_se2
+    elif valid_d1 and not valid_d2:
+      t1 = d_g1
+      t1_se = d_se1
+    elif not valid_d1 and valid_d2:
+      t1 = d_g2
+      t1_se = d_se2
+
+  return t1, t2, t1_se, t2_se
+
+
 def export_excel_with_formatting(df, excel_path):
   """Creates a formatted Excel sheet with header text wrapping and compact column widths fitting 1 screen."""
   wb = openpyxl.Workbook()
   ws = wb.active
-  ws.title = 'Fit_Summary'
+  ws.title = "Fit_Summary"
 
   headers = list(df.columns)
   ws.append(headers)
 
   header_fill = PatternFill(
-      start_color='1F4E79', end_color='1F4E79', fill_type='solid'
+      start_color="1F4E79", end_color="1F4E79", fill_type="solid"
   )
-  header_font = Font(name='Calibri', size=10, color='FFFFFF', bold=True)
+  header_font = Font(name="Calibri", size=10, color="FFFFFF", bold=True)
 
   green_fill = PatternFill(
-      start_color='C6EFCE', end_color='C6EFCE', fill_type='solid'
+      start_color="C6EFCE", end_color="C6EFCE", fill_type="solid"
   )
-  green_font = Font(name='Calibri', size=10, color='006100', bold=True)
+  green_font = Font(name="Calibri", size=10, color="006100", bold=True)
 
   red_fill = PatternFill(
-      start_color='FFC7CE', end_color='FFC7CE', fill_type='solid'
+      start_color="FFC7CE", end_color="FFC7CE", fill_type="solid"
   )
-  red_font = Font(name='Calibri', size=10, color='9C0006', bold=True)
+  red_font = Font(name="Calibri", size=10, color="9C0006", bold=True)
 
   yellow_fill = PatternFill(
-      start_color='FFEB9C', end_color='FFEB9C', fill_type='solid'
+      start_color="FFEB9C", end_color="FFEB9C", fill_type="solid"
   )
-  yellow_font = Font(name='Calibri', size=10, color='9C6500', bold=True)
+  yellow_font = Font(name="Calibri", size=10, color="9C6500", bold=True)
 
   border_thin = Border(
-      left=Side(style='thin', color='D9D9D9'),
-      right=Side(style='thin', color='D9D9D9'),
-      top=Side(style='thin', color='D9D9D9'),
-      bottom=Side(style='thin', color='D9D9D9'),
+      left=Side(style="thin", color="D9D9D9"),
+      right=Side(style="thin", color="D9D9D9"),
+      top=Side(style="thin", color="D9D9D9"),
+      bottom=Side(style="thin", color="D9D9D9"),
   )
 
-  # Set Header Row Height (32pt) & Enable Wrap Text
-  ws.row_dimensions[1].height = 32
+  ws.row_dimensions[1].height = EXCEL_HEADER_HEIGHT
   for col_idx in range(1, len(headers) + 1):
     cell = ws.cell(row=1, column=col_idx)
     cell.fill = header_fill
     cell.font = header_font
     cell.alignment = Alignment(
-        horizontal='center', vertical='center', wrap_text=True
+        horizontal="center", vertical="center", wrap_text=True
     )
 
+  shapiro_fmt = "0." + ("0" * EXCEL_SHAPIRO_DECIMALS)
+  default_fmt = "0." + ("0" * EXCEL_DEFAULT_DECIMALS)
+
   for row_idx, row_data in enumerate(df.values, start=2):
-    ws.row_dimensions[row_idx].height = 20
+    ws.row_dimensions[row_idx].height = EXCEL_ROW_HEIGHT
     for col_idx, val in enumerate(row_data, start=1):
       col_name = headers[col_idx - 1]
       cell = ws.cell(row=row_idx, column=col_idx)
 
       if isinstance(val, (float, np.floating)):
         if np.isnan(val):
-          cell.value = '-'
-          cell.alignment = Alignment(horizontal='center')
-        elif 'Shapiro_P' in col_name:
-          cell.value = round(float(val), 4)
-          cell.number_format = '0.0000'
-          cell.alignment = Alignment(horizontal='right')
+          cell.value = "-"
+          cell.alignment = Alignment(horizontal="center")
+        elif "Shapiro_P" in col_name:
+          cell.value = round(float(val), EXCEL_SHAPIRO_DECIMALS)
+          cell.number_format = shapiro_fmt
+          cell.alignment = Alignment(horizontal="right")
         else:
-          cell.value = round(float(val), 2)
-          cell.number_format = '0.00'
-          cell.alignment = Alignment(horizontal='right')
+          cell.value = round(float(val), EXCEL_DEFAULT_DECIMALS)
+          cell.number_format = default_fmt
+          cell.alignment = Alignment(horizontal="right")
       elif isinstance(val, (int, np.integer, bool, np.bool_)):
         cell.value = (
             int(val) if isinstance(val, (int, np.integer)) else str(val)
         )
         cell.alignment = Alignment(
-            horizontal='right'
+            horizontal="right"
             if isinstance(val, (int, np.integer))
-            else 'center'
+            else "center"
         )
       else:
-        cell.value = str(val) if val is not None else '-'
-        cell.alignment = Alignment(horizontal='left')
+        cell.value = str(val) if val is not None else "-"
+        cell.alignment = Alignment(horizontal="left")
 
       cell.border = border_thin
 
       if (
-          'Shapiro_P' in col_name
+          "Shapiro_P" in col_name
           and isinstance(val, (float, np.floating))
           and not np.isnan(val)
       ):
-        if val > 0.001:
+        if val > SHAPIRO_P_THRESHOLD:
           cell.fill = green_fill
           cell.font = green_font
         else:
@@ -595,11 +722,11 @@ def export_excel_with_formatting(df, excel_path):
           cell.font = red_font
 
       if (
-          col_name == 'Delta_AIC_1v2'
+          col_name == "Delta_AIC_1v2"
           and isinstance(val, (float, np.floating))
           and not np.isnan(val)
       ):
-        if val >= 6.0:
+        if val >= DELTA_AIC_THRESHOLD:
           cell.fill = green_fill
           cell.font = green_font
         elif val < 0.0:
@@ -609,16 +736,17 @@ def export_excel_with_formatting(df, excel_path):
           cell.fill = yellow_fill
           cell.font = yellow_font
 
-  # Calculate Column Widths based on Data Rows (Allows Header Text to Wrap Cleanly)
   for col in ws.columns:
-    col_name = str(col[0].value or '')
+    col_name = str(col[0].value or "")
     max_data_len = max(
-        (len(str(cell.value or '')) for cell in col[1:]), default=6
+        (len(str(cell.value or "")) for cell in col[1:]), default=6
     )
     col_letter = get_column_letter(col[0].column)
 
-    if col_name == 'Folder':
+    if col_name == "Folder":
       width = max(max_data_len + 4, 14)
+    elif "Chosen" in col_name:
+      width = max(max_data_len + 4, 13)
     else:
       width = max(max_data_len + 3, 9)
 
@@ -629,12 +757,12 @@ def export_excel_with_formatting(df, excel_path):
 
 def runfits(
     directory_path=None,
-    dir_list_file=None,
-    min_dist=0.5,
-    max_dist=40.0,
-    n_runs=100,
+    dir_list_file=DEFAULT_DIR_LIST,
+    min_dist=DEFAULT_MIN_DIST,
+    max_dist=DEFAULT_MAX_DIST,
+    n_runs=DEFAULT_N_RUNS,
     output_dir=None,
-    debug_excel=False,
+    debug_excel=DEFAULT_DEBUG_EXCEL,
 ):
   """Scans single directory or list of directories and outputs a master summary Excel."""
   dirs_to_process = []
@@ -644,18 +772,18 @@ def runfits(
     list_path = Path(clean_list_file)
     if not list_path.exists():
       raise FileNotFoundError(
-          f'Directory list file does not exist: {dir_list_file}'
+          f"Directory list file does not exist: {dir_list_file}"
       )
-    with open(list_path, 'r') as f:
+    with open(list_path, "r") as f:
       for line in f:
         clean_line = clean_path_str(line)
-        if clean_line and not clean_line.startswith('#'):
+        if clean_line and not clean_line.startswith("#"):
           dirs_to_process.append(clean_line)
   elif directory_path:
     dirs_to_process.append(clean_path_str(directory_path))
 
   if not dirs_to_process:
-    print('No valid directories specified.')
+    print("No valid directories specified.")
     return None
 
   results_list = []
@@ -667,15 +795,14 @@ def runfits(
       continue
 
     out_path = (
-        target_path / 'python_fit_results'
+        target_path / DEFAULT_OUTPUT_SUBDIR
         if output_dir is None
         else Path(clean_path_str(output_dir))
     )
     out_path.mkdir(parents=True, exist_ok=True)
 
-    extensions = ['*.fit', '*.txt', '*.dates', '*.dat', '*.csv']
     files = []
-    for ext in extensions:
+    for ext in FILE_EXTENSIONS:
       files.extend(list(target_path.glob(ext)))
 
     files = sorted(list(set(files)))
@@ -697,18 +824,18 @@ def runfits(
         mask = (d >= min_dist) & (d <= max_dist)
         d_filt, y_filt = d[mask], y[mask]
 
-        if len(d_filt) < 6:
+        if len(d_filt) < MIN_DATA_POINTS:
           print(
-              f'  Skipping {file_name}: insufficient data points'
-              f' ({len(d_filt)}).'
+              f"  Skipping {file_name}: insufficient data points"
+              f" ({len(d_filt)})."
           )
           continue
 
         chrom_files = get_chromosomal_jackknife_files(file_file)
         if chrom_files:
           print(
-              f'  -> Found {len(chrom_files)} chromosomal Jackknife files for'
-              f' {file_name}'
+              f"  -> Found {len(chrom_files)} chromosomal Jackknife files for"
+              f" {file_name}"
           )
 
         res1 = trysinglefit(
@@ -723,7 +850,7 @@ def runfits(
             max_dist=max_dist,
         )
 
-        plot_file = out_path / f'{file_file.stem}_fit.png'
+        plot_file = out_path / f"{file_file.stem}_fit.png"
         plot_fit(
             d_filt,
             y_filt,
@@ -734,109 +861,122 @@ def runfits(
         )
 
         if debug_excel:
-          debug_excel_path = out_path / f'{file_file.stem}_point_debug.xlsx'
+          debug_excel_path = out_path / f"{file_file.stem}_point_debug.xlsx"
           export_point_debug_excel(
               file_file.stem, d_filt, y_filt, res1, res2, debug_excel_path
           )
 
         delta_aic = (
-            (res1.get('aic', np.nan) - res2.get('aic', np.nan))
-            if (res1.get('success') and res2.get('success'))
+            (res1.get("aic", np.nan) - res2.get("aic", np.nan))
+            if (res1.get("success") and res2.get("success"))
             else np.nan
         )
 
         row_combined = {
-            'Folder': folder_name,
-            'N_Points': len(d_filt),
-            'Single_Success': res1.get('success', False),
-            'Single_Gen_1': res1.get('generations', np.nan),
-            'Single_Gen_1_SE': res1.get('generations_se', np.nan),
-            'Single_Amplitude': res1.get('A', np.nan),
-            'Single_Offset_c': res1.get('c', np.nan),
-            'Single_R2': res1.get('r2', np.nan),
-            'Single_AIC': res1.get('aic', np.nan),
-            'Single_Shapiro_Stat': res1.get('shapiro_stat', np.nan),
-            'Single_Shapiro_P': res1.get('shapiro_p', np.nan),
-            'Double_Success': res2.get('success', False),
-            'Double_Gen_1': res2.get('gen1', np.nan),
-            'Double_Gen_1_SE': res2.get('gen1_se', np.nan),
-            'Double_Gen_2': res2.get('gen2', np.nan),
-            'Double_Gen_2_SE': res2.get('gen2_se', np.nan),
-            'Double_Amplitude_1': res2.get('A1', np.nan),
-            'Double_Amplitude_2': res2.get('A2', np.nan),
-            'Double_Offset_c': res2.get('c', np.nan),
-            'Double_R2': res2.get('r2', np.nan),
-            'Double_AIC': res2.get('aic', np.nan),
-            'Double_Shapiro_Stat': res2.get('shapiro_stat', np.nan),
-            'Double_Shapiro_P': res2.get('shapiro_p', np.nan),
-            'Delta_AIC_1v2': delta_aic,
+            "Folder": folder_name,
+            "N_Points": len(d_filt),
+            "Single_Success": res1.get("success", False),
+            "Single_Gen_1": res1.get("generations", np.nan),
+            "Single_Gen_1_SE": res1.get("generations_se", np.nan),
+            "Single_Amplitude": res1.get("A", np.nan),
+            "Single_Offset_c": res1.get("c", np.nan),
+            "Single_R2": res1.get("r2", np.nan),
+            "Single_AIC": res1.get("aic", np.nan),
+            "Single_Shapiro_Stat": res1.get("shapiro_stat", np.nan),
+            "Single_Shapiro_P": res1.get("shapiro_p", np.nan),
+            "Double_Success": res2.get("success", False),
+            "Double_Gen_1": res2.get("gen1", np.nan),
+            "Double_Gen_1_SE": res2.get("gen1_se", np.nan),
+            "Double_Gen_2": res2.get("gen2", np.nan),
+            "Double_Gen_2_SE": res2.get("gen2_se", np.nan),
+            "Double_Amplitude_1": res2.get("A1", np.nan),
+            "Double_Amplitude_2": res2.get("A2", np.nan),
+            "Double_Offset_c": res2.get("c", np.nan),
+            "Double_R2": res2.get("r2", np.nan),
+            "Double_AIC": res2.get("aic", np.nan),
+            "Double_Shapiro_Stat": res2.get("shapiro_stat", np.nan),
+            "Double_Shapiro_P": res2.get("shapiro_p", np.nan),
+            "Delta_AIC_1v2": delta_aic,
         }
 
+        chosen_t1, chosen_t2, chosen_t1_se, chosen_t2_se = (
+            determine_chosen_t1_t2_and_se(row_combined)
+        )
+        row_combined["Chosen_T1"] = chosen_t1
+        row_combined["Chosen_T2"] = chosen_t2
+        row_combined["Chosen_T1_SE"] = chosen_t1_se
+        row_combined["Chosen_T2_SE"] = chosen_t2_se
+
         results_list.append(row_combined)
-        print(f'  Finished: {file_name}')
+        print(f"  Finished: {file_name}")
 
       except Exception as e:
-        print(f'  Error processing {file_name}: {e}')
+        print(f"  Error processing {file_name}: {e}")
 
   summary_df = pd.DataFrame(results_list)
 
   if output_dir:
-    summary_excel = Path(clean_path_str(output_dir)) / 'summary_fits.xlsx'
+    summary_excel = Path(clean_path_str(output_dir)) / DEFAULT_SUMMARY_EXCEL_NAME
   elif dir_list_file:
-    summary_excel = Path.cwd() / 'combined_summary_fits.xlsx'
+    summary_excel = Path.cwd() / DEFAULT_MASTER_DIR_LIST_EXCEL
   else:
     summary_excel = (
-        Path(dirs_to_process[0]) / 'python_fit_results' / 'summary_fits.xlsx'
+        Path(dirs_to_process[0])
+        / DEFAULT_OUTPUT_SUBDIR
+        / DEFAULT_SUMMARY_EXCEL_NAME
     )
 
   summary_excel.parent.mkdir(parents=True, exist_ok=True)
   export_excel_with_formatting(summary_df, summary_excel)
 
-  print(f'\nProcessing complete.\nMaster Excel Output: {summary_excel}')
+  print(f"\nProcessing complete.\nMaster Excel Output: {summary_excel}")
   return summary_df
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
   parser = argparse.ArgumentParser(
-      description='Run DATES modified fit exponential decay analysis.'
+      description="Run DATES modified fit exponential decay analysis."
   )
   parser.add_argument(
-      '--path',
+      "--path",
       type=str,
-      default=r'\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta',
-      help='Target directory path (single folder mode)',
+      default=DEFAULT_PATH,
+      help="Target directory path (single folder mode)",
   )
   parser.add_argument(
-      '--dir_list',
+      "--dir_list",
       type=str,
-      default=None,
+      default=DEFAULT_DIR_LIST,
       help=(
-          'Path to text file containing directory paths (one per line) for'
-          ' multi-folder execution'
+          "Path to text file containing directory paths (one per line) for"
+          " multi-folder execution"
       ),
   )
   parser.add_argument(
-      '--min_dist',
+      "--min_dist",
       type=float,
-      default=0.45,
-      help='Minimum genetic distance (cM)',
+      default=DEFAULT_MIN_DIST,
+      help="Minimum genetic distance (cM)",
   )
   parser.add_argument(
-      '--max_dist',
+      "--max_dist",
       type=float,
-      default=100.0,
-      help='Maximum genetic distance (cM)',
+      default=DEFAULT_MAX_DIST,
+      help="Maximum genetic distance (cM)",
   )
   parser.add_argument(
-      '--n_runs', type=int, default=100, help='Multi-start iterations'
+      "--n_runs",
+      type=int,
+      default=DEFAULT_N_RUNS,
+      help="Multi-start iterations",
   )
   parser.add_argument(
-      '--debug_excel',
-      action='store_true',
-      default=False,
+      "--debug_excel",
+      action="store_true",
+      default=DEFAULT_DEBUG_EXCEL,
       help=(
-          'Export point-by-point debug Excel file for each sample (default:'
-          ' False)'
+          "Export point-by-point debug Excel file for each sample (default:"
+          f" {DEFAULT_DEBUG_EXCEL})"
       ),
   )
 

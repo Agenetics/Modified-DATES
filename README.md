@@ -97,8 +97,8 @@ For chromosomal jackknife SEs to calculate properly, keep each sample's chromoso
 | :--- | :--- | :--- | :--- |
 | `--path` | `str` | `\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta` | Target directory path for single-folder mode. |
 | `--dir_list` | `str` | `None` | Path to a text file with directory paths (one per line) for multi-folder runs. |
-| `--min_dist` | `float` | `0.5` | Minimum genetic distance (cM) included in curve fitting. |
-| `--max_dist` | `float` | `40.0` | Maximum genetic distance (cM) included in curve fitting. |
+| `--min_dist` | `float` | `0.45` | Minimum genetic distance (cM) included in curve fitting. |
+| `--max_dist` | `float` | `100.0` | Maximum genetic distance (cM) included in curve fitting. |
 | `--n_runs` | `int` | `100` | Number of multi-start optimization runs for the double-exponential fit. |
 | `--debug_excel` | `flag` | `False` | Export `<sample_stem>_point_debug.xlsx` for each processed sample. |
 

@@ -131,7 +131,7 @@ Within each processed directory, output files are stored inside a `python_fit_re
    - **Folder Name** as Column 1.
    - **Side-by-side model metrics** for 1-Exp and 2-Exp models: Generations ($\lambda \times 100$), Jackknife Standard Errors ($\text{SE}$), Amplitudes ($A$), Offsets ($c$), $R^2$, $\text{AIC}$, Shapiro-Wilk Statistics, and Shapiro-Wilk $p$-values (4 decimal places).
    - **Model comparison:** $\Delta\text{AIC}_{1v2} = \text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$.
-   - **Chosen Model Parameters:** `Chosen_T1`, `Chosen_T2`, `Chosen_T1_SE`, and `Chosen_T2_SE`.
+   - **Chosen Model Parameters:** `Chosen_T1`, `Chosen_T2`, `Chosen_T1_SE`, and `Chosen_T2_SE`. These are the main outputs of the program, giving one for two admixture dates in generations as unit. 
    - **Conditional formatting:** Green fill for valid Shapiro $p > 0.001$ and decisive $\Delta\text{AIC} \ge 6.0$; red fill for non-normal residuals or negative $\Delta\text{AIC}$; yellow fill for intermediate $\Delta\text{AIC}$.
 3. **`<sample_stem>_point_debug.xlsx`** *(Optional)*: Point-by-point table with columns `Distance_cM`, `Observed_Covariance`, `Single_Exp_Pred`, `Single_Exp_Residual`, `Double_Exp_Pred`, and `Double_Exp_Residual`.
 

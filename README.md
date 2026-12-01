@@ -43,7 +43,7 @@ openpyxl>=3.0.0
 
 ## Automated Model Selection Logic (`Chosen_T1` & `Chosen_T2`)
 
-The pipeline evaluates single-decay residual normality ($p$-value) and $\Delta\text{AIC}_{1v2} = \text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$ to decide model assignment:
+The pipeline evaluates single-decay residual normality Shapiro-Wilk p-value and Delta AIC to decide which model is chosen.
 
 | Single Shapiro $p$ | $\Delta\text{AIC}_{1v2}$ | Candidate Double Fits ($Z \ge 2.0, > 0$) | `Chosen_T1` & `Chosen_T1_SE` | `Chosen_T2` & `Chosen_T2_SE` |
 | :---: | :---: | :---: | :---: | :---: |

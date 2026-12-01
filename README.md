@@ -54,7 +54,7 @@ The pipeline evaluates single-decay residual normality Shapiro-Wilk p-value and 
 | $< 0.001$ | $> 6.0$ | $T1$ Invalid/Zero, $T2$ Valid | `Double_Gen_2` ($\pm \text{SE}_2$) *(Fallback)* | `-` |
 | $< 0.001$ | $> 6.0$ | Both Invalid/Zero | `-` | `-` |
 
-*\*Note: Any parameter estimate with $\text{mean} / \text{SE}$ (otherwise called Z Score) $< 2.0$ or $\text{value} \le 0$ (failed fit) is considered invalid and excluded.*
+*\*Note: Any parameter estimate with Mean/Std Error (otherwise called Z Score) < 2.0 or value of 0.00 (failed fit) is considered invalid and excluded.*
 
 ---
 

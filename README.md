@@ -66,7 +66,8 @@ Run on a single directory containing DATES output files (`.fit`, `.txt`, `.dates
 ```bash
 python dates_modified_fit_2.py --path "/path/to/dates_output_folder"
 ```
-
+DATES should be run with the option JACKKNIFE: YES in the parameter file. Otherwise Modified-DATES WILL FAIL. Jackknife output is required to compute standard errors of the fit.
+  
 ### 2. Multi-Folder Batch Execution (`--dir_list`)
 Create a plain text file (e.g., `folder_list.txt`) listing directory paths (one per line):
 

@@ -321,7 +321,7 @@
             runBtn.querySelector('span').textContent = 'Processing Fits...';
 
             try {
-                appendLog('Mounting selected files into virtual filesystem...');
+                appendLog('Mounting selected files into virtual filesystem. Ignore 'Page Unresponsive' popup if any, or press 'Wait'.');
 
                 pyodide.FS.mkdirTree('/data');
                 const folderName = selectedFiles[0].webkitRelativePath.split('/')[0];
@@ -744,7 +744,7 @@ def execute_pipeline(folder_dir):
             ax1.grid(True, linestyle=':', alpha=0.5)
 
             tick_text = "✓ 2-Exp Chosen" if use_double else "✓ 1-Exp Chosen"
-            ax1.text(0.04, 0.95, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
+            ax1.text(0.12, 0.95, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
                      color='#006100', ha='left', va='top', bbox=dict(boxstyle='round,pad=0.15', facecolor='#C6EFCE', edgecolor='#006100'))
 
             ax2.axhline(0, color='gray', linestyle='--', alpha=0.7)

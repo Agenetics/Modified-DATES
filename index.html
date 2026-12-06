@@ -1,4 +1,4 @@
-<!-- Build #2026.12.06.05 - Web DATESFit Client-Side Pyodide Pipeline -->
+<!-- Build #2026.12.06.06 - Web DATESFit Client-Side Pyodide Pipeline -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +32,7 @@
                         Web DATESFit
                         <span class="text-xs font-normal px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">GitHub Pages Edition</span>
                     </h1>
-                    <p class="text-xs text-slate-400">Build #2026.12.06.05 — DATESFit Client-Side Pyodide Pipeline</p>
+                    <p class="text-xs text-slate-400">Build #2026.12.06.06 — Client-Side Pyodide Pipeline</p>
                 </div>
             </div>
 
@@ -208,7 +208,6 @@
 
     <!-- Pyodide Core Initialization Script -->
     <script>
-        // Global State & UI Handles
         let pyodide = null;
         let selectedFiles = [];
         let executionResults = null;
@@ -220,7 +219,6 @@
         const folderInput = document.getElementById('folderInput');
         const runBtn = document.getElementById('runBtn');
 
-        // File Filter Definitions
         const KNOWN_NON_DATA_FILES = ['help.txt', 'readme.txt', 'license.txt', 'notes.txt', 'info.txt'];
         const VALID_DATA_EXTENSIONS = ['.fit', '.dates', '.dat', '.csv'];
 
@@ -240,7 +238,6 @@
             logEl.innerHTML = '';
         });
 
-        // Initialize Pyodide Runtime
         async function initPyodideEngine() {
             try {
                 appendLog('System initializing application environment...');
@@ -258,7 +255,6 @@
 
                 appendLog('All Python packages successfully installed into Pyodide virtual env!', 'success');
 
-                // Update Status UI
                 statusPill.className = 'flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
                 statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
                 statusText.textContent = 'Pyodide Ready';
@@ -272,7 +268,6 @@
             }
         }
 
-        // Handle Folder Selection & Filtering
         folderInput.addEventListener('change', (e) => {
             selectedFiles = Array.from(e.target.files);
             if (!selectedFiles.length) return;
@@ -314,7 +309,6 @@
             runBtn.disabled = datesFiles.length === 0;
         });
 
-        // Run DATESFit Pipeline Execution
         runBtn.addEventListener('click', async () => {
             if (!selectedFiles.length || !pyodide) return;
 
@@ -348,7 +342,10 @@
 
                 appendLog('Files mounted successfully. Injecting DATESFit Python Core Engine...');
 
-                // Python Pipeline Code (Headless Matplotlib Agg Backend Fixed)
+                const minDistVal = parseFloat(document.getElementById('paramMinDist').value);
+                const maxDistVal = parseFloat(document.getElementById('paramMaxDist').value);
+                const nRunsVal = parseInt(document.getElementById('paramNRuns').value);
+
                 const pythonCode = `
 import os
 import glob
@@ -368,11 +365,11 @@ from scipy.optimize import curve_fit
 from scipy.stats import shapiro
 import openpyxl
 
-DEFAULT_MIN_DIST = ${parseFloat(document.getElementById('paramMinDist').value)}
-DEFAULT_MAX_DIST = ${parseFloat(document.getElementById('paramMaxDist').value)}
+DEFAULT_MIN_DIST = ${minDistVal}
+DEFAULT_MAX_DIST = ${maxDistVal}
 MIN_DATA_POINTS = 6
 MIN_SHAPIRO_POINTS = 3
-DEFAULT_N_RUNS = ${parseInt(document.getElementById('paramNRuns').value)}
+DEFAULT_N_RUNS = ${nRunsVal}
 SINGLE_EXP_BOUNDS = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
 DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
 MIN_VALID_JACKKNIFE_CHROMS = 3
@@ -423,7 +420,7 @@ def compute_metrics(y_true, y_pred, num_params):
 
 def load_dates_file(file_path):
     if file_path.stem.lower() in IGNORED_STEMS:
-        raise ValueError(f"Skipping documentation file {file_path.name}")
+        raise ValueError("Skipping documentation file " + file_path.name)
         
     try:
         with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
@@ -442,13 +439,13 @@ def load_dates_file(file_path):
             df = df.apply(pd.to_numeric, errors='coerce').dropna()
         return df.iloc[:, 0].values, df.iloc[:, 1].values
     except Exception as e:
-        raise IOError(f"Could not read file {file_path.name}: {e}")
+        raise IOError("Could not read file " + file_path.name + ": " + str(e))
 
 def parse_jout_file(folder_path, file_stem=None):
     folder = Path(folder_path)
     jout_files = sorted(folder.glob("*.jout"))
     if file_stem:
-        stem_jout = folder / f"{file_stem}.jout"
+        stem_jout = folder / (file_stem + ".jout")
         if stem_jout.exists(): jout_files = [stem_jout]
     if not jout_files: return np.nan, np.nan
 
@@ -511,14 +508,14 @@ def execute_pipeline(folder_dir):
     target_path = Path(folder_dir)
     files = []
     for ext in VALID_EXTENSIONS:
-        files.extend(list(target_path.glob(f"*{ext}")))
+        files.extend(list(target_path.glob("*" + ext)))
 
     valid_files = [f for f in sorted(list(set(files))) if f.stem.lower() not in IGNORED_STEMS and not f.name.endswith('.jout')]
 
     results = []
     plots = []
 
-    print(f"[Pyodide] Pipeline found {len(valid_files)} valid target dataset(s) for fitting.")
+    print("[Pyodide] Pipeline found " + str(len(valid_files)) + " valid target dataset(s) for fitting.")
 
     for f_file in valid_files:
         try:
@@ -560,15 +557,14 @@ def execute_pipeline(folder_dir):
 
             results.append(row)
 
-            # Matplotlib Headless Render
             fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6, 5), gridspec_kw={'height_ratios': [3, 1]}, sharex=True)
             ax1.scatter(d_filt, y_filt, color='black', alpha=0.6, s=14, label='Observed')
             d_smooth = np.linspace(np.min(d_filt), np.max(d_filt), 200)
 
             if res1.get("success"):
-                ax1.plot(d_smooth, single_exp(d_smooth, *res1["params"]), 'r--', label=f"1-Exp: {res1['generations']:.2f} gen")
+                ax1.plot(d_smooth, single_exp(d_smooth, *res1["params"]), 'r--', label="1-Exp: {:.2f} gen".format(res1['generations']))
             if res2.get("success"):
-                ax1.plot(d_smooth, double_exp(d_smooth, *res2["popt"]), 'b-', label=f"2-Exp: {res2['gen1']:.2f} & {res2['gen2']:.2f} gen")
+                ax1.plot(d_smooth, double_exp(d_smooth, *res2["popt"]), 'b-', label="2-Exp: {:.2f} & {:.2f} gen".format(res2['gen1'], res2['gen2']))
 
             ax1.set_ylabel("Ancestry Covariance")
             ax1.set_title(f_file.stem, fontsize=10, fontweight='bold')
@@ -594,10 +590,10 @@ def execute_pipeline(folder_dir):
             img_b64 = base64.b64encode(buf.read()).decode('utf-8')
             plots.append({"stem": f_file.stem, "image": img_b64})
 
-            print(f"[Pyodide] Processed dataset: {f_file.name}")
+            print("[Pyodide] Processed dataset: " + f_file.name)
 
         except Exception as e:
-            print(f"[Pyodide] Skipped non-dataset file {f_file.name}: {e}")
+            print("[Pyodide] Skipped non-dataset file " + f_file.name + ": " + str(e))
 
     excel_b64 = ""
     if results:
@@ -635,7 +631,6 @@ json.dumps(execute_pipeline("${targetDir}"))
             }
         });
 
-        // Render Results Dashboard UI
         function renderResultsUI(data) {
             const resultsContainer = document.getElementById('resultsContainer');
             const summaryTableBody = document.getElementById('summaryTableBody');

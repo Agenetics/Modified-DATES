@@ -1,4 +1,4 @@
-<!-- Build #2026.12.06.07 - Web DATESFit Client-Side Pyodide Pipeline -->
+<!-- Build #2026.12.06.08 - Web DATESFit Client-Side Pyodide Pipeline -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +32,7 @@
                         Web DATESFit
                         <span class="text-xs font-normal px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">GitHub Pages Edition</span>
                     </h1>
-                    <p class="text-xs text-slate-400">Build #2026.12.06.07 — Pyodide WebAssembly Pipeline</p>
+                    <p class="text-xs text-slate-400">Build #2026.12.06.08 — Pyodide WebAssembly Pipeline</p>
                 </div>
             </div>
 
@@ -58,7 +58,7 @@
                             <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
                             Select Local Data Directory
                         </h2>
-                        <span class="text-xs text-slate-400">Strict Data Extension Filter Enabled</span>
+                        <span class="text-xs text-slate-400">Chromosomal Jackknife SE Engine Supported</span>
                     </div>
 
                     <!-- Drag & Drop Zone -->
@@ -381,6 +381,8 @@ MIN_VALID_SE_VALUE = 0.01
 
 IGNORED_STEMS = {'help', 'readme', 'license', 'notes', 'info'}
 VALID_EXTENSIONS = {'.fit', '.dates', '.dat', '.csv', '.txt'}
+JACKKNIFE_PATTERNS = ["{stem}.out:*", "{stem}.out.*", "{stem}.ou:*", "{stem}.ou.*"]
+MAP_FILE_PATTERNS = ["*.map", "*.snp", "*.bim"]
 
 class NpEncoder(json.JSONEncoder):
     def default(self, obj):
@@ -456,6 +458,102 @@ def parse_jout_file(folder_path, file_stem=None):
 
     return extract_val(r"\\bmean\\s*:\\s*([+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)"), extract_val(r"\\bstd\\s*error\\s*:\\s*([+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)")
 
+def get_chromosomal_jackknife_files(base_file_path):
+    base_path = Path(base_file_path)
+    stem = base_path.name.split(".")[0]
+    parent = base_path.parent
+    patterns = [pat.format(stem=stem) for pat in JACKKNIFE_PATTERNS]
+    out_files = []
+    for pat in patterns:
+        out_files.extend(list(parent.glob(pat)))
+    valid_files = []
+    for f in set(out_files):
+        ext = re.split(r"[:.]", f.name)[-1]
+        if ext.isdigit():
+            valid_files.append((int(ext), f))
+    valid_files.sort(key=lambda x: x[0])
+    return [f for _, f in valid_files]
+
+def load_snp_weights(base_file_path):
+    parent = Path(base_file_path).parent
+    map_files = []
+    for pat in MAP_FILE_PATTERNS:
+        map_files.extend(list(parent.glob(pat)))
+    counts = {}
+    if not map_files: return counts
+    map_file = map_files[0]
+    try:
+        with open(map_file, "r") as f:
+            for line in f:
+                if line.startswith("#"): continue
+                parts = line.strip().split()
+                if len(parts) >= 2:
+                    chr_str = parts[1] if len(parts) >= 4 else parts[0]
+                    if chr_str.isdigit():
+                        c_num = int(chr_str)
+                        counts[c_num] = counts.get(c_num, 0) + 1
+    except Exception: pass
+    return counts
+
+def dowtjack_se(g_full, g_jack, w_jack):
+    g_jack = np.array(g_jack, dtype=float)
+    w_jack = np.array(w_jack, dtype=float)
+    n = len(g_jack)
+    if n < 2: return np.nan
+    W = np.sum(w_jack)
+    if W <= 0: return np.nan
+    hi = W / w_jack
+    pseudo = hi * g_full - (hi - 1.0) * g_jack
+    ymean = np.mean(pseudo)
+    diff = pseudo - ymean
+    var = np.sum((diff**2) / (hi - 1.0)) / n
+    return np.sqrt(var) if var >= 0 else np.nan
+
+def moorjani_jackknife_single(base_file_path, d_full, y_full, popt_full):
+    g_full = popt_full[1] * 100.0
+    chrom_files = get_chromosomal_jackknife_files(base_file_path)
+    snp_counts = load_snp_weights(base_file_path)
+    if not chrom_files: return np.nan
+    g_jack, w_jack = [], []
+    for c_file in chrom_files:
+        try:
+            chr_num = int(re.split(r"[:.]", c_file.name)[-1])
+            d_c, y_c = load_dates_file(c_file)
+            mask = (d_c >= DEFAULT_MIN_DIST) & (d_c <= DEFAULT_MAX_DIST)
+            d_sub, y_sub = d_c[mask], y_c[mask]
+            popt_sub, _ = curve_fit(single_exp, d_sub, y_sub, p0=popt_full, bounds=SINGLE_EXP_BOUNDS, maxfev=2000)
+            g_jack.append(popt_sub[1] * 100.0)
+            w_weight = float(snp_counts.get(chr_num, 1.0))
+            w_jack.append(w_weight)
+        except Exception: continue
+    if len(g_jack) < MIN_VALID_JACKKNIFE_CHROMS: return np.nan
+    return dowtjack_se(g_full, g_jack, w_jack)
+
+def moorjani_jackknife_double(base_file_path, d_full, y_full, popt_full):
+    g1_full = min(popt_full[1], popt_full[3]) * 100.0
+    g2_full = max(popt_full[1], popt_full[3]) * 100.0
+    chrom_files = get_chromosomal_jackknife_files(base_file_path)
+    snp_counts = load_snp_weights(base_file_path)
+    if not chrom_files: return np.nan, np.nan
+    g1_jack, g2_jack, w_jack = [], [], []
+    for c_file in chrom_files:
+        try:
+            chr_num = int(re.split(r"[:.]", c_file.name)[-1])
+            d_c, y_c = load_dates_file(c_file)
+            mask = (d_c >= DEFAULT_MIN_DIST) & (d_c <= DEFAULT_MAX_DIST)
+            d_sub, y_sub = d_c[mask], y_c[mask]
+            popt_sub, _ = curve_fit(double_exp, d_sub, y_sub, p0=popt_full, bounds=DOUBLE_EXP_BOUNDS, maxfev=2000)
+            g1_sub, g2_sub = sorted([popt_sub[1] * 100.0, popt_sub[3] * 100.0])
+            g1_jack.append(g1_sub)
+            g2_jack.append(g2_sub)
+            w_weight = float(snp_counts.get(chr_num, 1.0))
+            w_jack.append(w_weight)
+        except Exception: continue
+    if len(g1_jack) < MIN_VALID_JACKKNIFE_CHROMS: return np.nan, np.nan
+    se1 = dowtjack_se(g1_full, g1_jack, w_jack)
+    se2 = dowtjack_se(g2_full, g2_jack, w_jack)
+    return se1, se2
+
 def trysinglefit(file_path, d, y):
     c_guess = np.min(y)
     A_guess = max(np.max(y) - c_guess, 1e-5)
@@ -464,9 +562,11 @@ def trysinglefit(file_path, d, y):
         popt, pcov = curve_fit(single_exp, d, y, p0=p0, bounds=SINGLE_EXP_BOUNDS, maxfev=10000)
         y_pred = single_exp(d, *popt)
         rss, r2, aic, bic, s_stat, s_p = compute_metrics(y, y_pred, num_params=3)
+        generations = popt[1] * 100.0
+        generations_se = moorjani_jackknife_single(file_path, d, y, popt)
         return {
-            "success": True, "params": popt, "generations": popt[1] * 100.0,
-            "generations_se": np.nan, "aic": aic, "shapiro_p": s_p, "y_pred": y_pred
+            "success": True, "params": popt, "generations": generations,
+            "generations_se": generations_se, "aic": aic, "shapiro_p": s_p, "y_pred": y_pred
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
@@ -499,10 +599,19 @@ def try100twofit(file_path, d, y):
         except Exception: continue
 
     if best_result is None: return {"success": False}
+    gen1_se, gen2_se = moorjani_jackknife_double(file_path, d, y, best_result["popt"])
     best_result["success"] = True
-    best_result["gen1_se"] = np.nan
-    best_result["gen2_se"] = np.nan
+    best_result["gen1_se"] = gen1_se
+    best_result["gen2_se"] = gen2_se
     return best_result
+
+def is_valid_param(val, se):
+    if val is None or np.isnan(val) or val < MIN_VALID_PARAM_VALUE:
+        return False
+    if se is not None and not np.isnan(se):
+        if se < MIN_VALID_SE_VALUE or (val / se) < MIN_MEAN_TO_SE_RATIO:
+            return False
+    return True
 
 def execute_pipeline(folder_dir):
     target_path = Path(folder_dir)
@@ -550,10 +659,22 @@ def execute_pipeline(folder_dir):
 
             s_p = row["Single_Shapiro_P"]
             d_aic = row["Delta_AIC_1v2"]
+            valid_single = is_valid_param(row.get("Single_Gen_1"), row.get("Single_Gen_1_SE"))
             use_double = (not np.isnan(s_p) and s_p < SHAPIRO_P_THRESHOLD) and (not np.isnan(d_aic) and d_aic > DELTA_AIC_THRESHOLD)
 
-            row["Chosen_T1"] = row["Double_Gen_1"] if use_double else row["Single_Gen_1"]
-            row["Chosen_T2"] = row["Double_Gen_2"] if use_double else np.nan
+            t1, t2 = np.nan, np.nan
+            if use_double:
+                valid_d1 = is_valid_param(row.get("Double_Gen_1"), row.get("Double_Gen_1_SE"))
+                valid_d2 = is_valid_param(row.get("Double_Gen_2"), row.get("Double_Gen_2_SE"))
+                if valid_d1 and valid_d2:
+                    t1, t2 = row.get("Double_Gen_1"), row.get("Double_Gen_2")
+                elif valid_single:
+                    t1 = row.get("Single_Gen_1")
+            elif valid_single:
+                t1 = row.get("Single_Gen_1")
+
+            row["Chosen_T1"] = t1
+            row["Chosen_T2"] = t2
 
             results.append(row)
 
@@ -606,7 +727,7 @@ def execute_pipeline(folder_dir):
     out_data = {"results": results, "plots": plots, "excel_b64": excel_b64}
     return json.dumps(out_data, cls=NpEncoder)
 
-json.dumps(execute_pipeline("${targetDir}"))
+execute_pipeline("${targetDir}")
 `;
 
                 appendLog('Executing Python DATESFit model optimization code...');

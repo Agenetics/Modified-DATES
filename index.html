@@ -1,4 +1,4 @@
-<!-- Build #2026.12.06.09 - Web DATESFit Client-Side Pyodide Pipeline -->
+<!-- Build #2026.12.06.10 - Web DATESFit Client-Side Pyodide Pipeline -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +32,7 @@
                         Web DATESFit
                         <span class="text-xs font-normal px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">GitHub Pages Edition</span>
                     </h1>
-                    <p class="text-xs text-slate-400">Build #2026.12.06.09 — Safe WASM State Bridge</p>
+                    <p class="text-xs text-slate-400">Build #2026.12.06.10 — Strict JSON Null Encoder</p>
                 </div>
             </div>
 
@@ -384,20 +384,18 @@ VALID_EXTENSIONS = {'.fit', '.dates', '.dat', '.csv', '.txt'}
 JACKKNIFE_PATTERNS = ["{stem}.out:*", "{stem}.out.*", "{stem}.ou:*", "{stem}.ou.*"]
 MAP_FILE_PATTERNS = ["*.map", "*.snp", "*.bim"]
 
-def sanitize_data(obj):
-    if isinstance(obj, dict):
-        return {k: sanitize_data(v) for k, v in obj.items()}
-    elif isinstance(obj, list):
-        return [sanitize_data(v) for v in obj]
-    elif isinstance(obj, (float, np.floating)):
-        if np.isnan(obj) or np.isinf(obj):
+def clean_val(v):
+    if v is None:
+        return None
+    if isinstance(v, (float, np.floating)):
+        if np.isnan(v) or np.isinf(v):
             return None
-        return float(obj)
-    elif isinstance(obj, (int, np.integer)):
-        return int(obj)
-    elif isinstance(obj, (bool, np.bool_)):
-        return bool(obj)
-    return obj
+        return float(v)
+    if isinstance(v, (int, np.integer)):
+        return int(v)
+    if isinstance(v, (bool, np.bool_)):
+        return bool(v)
+    return str(v)
 
 def single_exp(d, A, lam, c):
     return A * np.exp(-lam * d) + c
@@ -731,9 +729,11 @@ def execute_pipeline(folder_dir):
         excel_buf.seek(0)
         excel_b64 = base64.b64encode(excel_buf.read()).decode('utf-8')
 
-    out_data = {"results": results, "plots": plots, "excel_b64": excel_b64}
+    clean_results = [{k: clean_val(v) for k, v in row.items()} for row in results]
+    out_data = {"results": clean_results, "plots": plots, "excel_b64": excel_b64}
+    
     global global_result_json
-    global_result_json = json.dumps(sanitize_data(out_data))
+    global_result_json = json.dumps(out_data, allow_nan=False)
 
 execute_pipeline("${targetDir}")
 `;

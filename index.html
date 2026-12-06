@@ -1,4 +1,4 @@
-<!-- Build #2026.12.06.08 - Web DATESFit Client-Side Pyodide Pipeline -->
+<!-- Build #2026.12.06.09 - Web DATESFit Client-Side Pyodide Pipeline -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +32,7 @@
                         Web DATESFit
                         <span class="text-xs font-normal px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">GitHub Pages Edition</span>
                     </h1>
-                    <p class="text-xs text-slate-400">Build #2026.12.06.08 — Pyodide WebAssembly Pipeline</p>
+                    <p class="text-xs text-slate-400">Build #2026.12.06.09 — Safe WASM State Bridge</p>
                 </div>
             </div>
 
@@ -58,7 +58,7 @@
                             <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
                             Select Local Data Directory
                         </h2>
-                        <span class="text-xs text-slate-400">Chromosomal Jackknife SE Engine Supported</span>
+                        <span class="text-xs text-slate-400">Chromosomal Jackknife Engine Supported</span>
                     </div>
 
                     <!-- Drag & Drop Zone -->
@@ -384,13 +384,20 @@ VALID_EXTENSIONS = {'.fit', '.dates', '.dat', '.csv', '.txt'}
 JACKKNIFE_PATTERNS = ["{stem}.out:*", "{stem}.out.*", "{stem}.ou:*", "{stem}.ou.*"]
 MAP_FILE_PATTERNS = ["*.map", "*.snp", "*.bim"]
 
-class NpEncoder(json.JSONEncoder):
-    def default(self, obj):
-        if isinstance(obj, np.integer): return int(obj)
-        if isinstance(obj, np.floating): return None if np.isnan(obj) else float(obj)
-        if isinstance(obj, np.ndarray): return obj.tolist()
-        if isinstance(obj, np.bool_): return bool(obj)
-        return super(NpEncoder, self).default(obj)
+def sanitize_data(obj):
+    if isinstance(obj, dict):
+        return {k: sanitize_data(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [sanitize_data(v) for v in obj]
+    elif isinstance(obj, (float, np.floating)):
+        if np.isnan(obj) or np.isinf(obj):
+            return None
+        return float(obj)
+    elif isinstance(obj, (int, np.integer)):
+        return int(obj)
+    elif isinstance(obj, (bool, np.bool_)):
+        return bool(obj)
+    return obj
 
 def single_exp(d, A, lam, c):
     return A * np.exp(-lam * d) + c
@@ -725,7 +732,8 @@ def execute_pipeline(folder_dir):
         excel_b64 = base64.b64encode(excel_buf.read()).decode('utf-8')
 
     out_data = {"results": results, "plots": plots, "excel_b64": excel_b64}
-    return json.dumps(out_data, cls=NpEncoder)
+    global global_result_json
+    global_result_json = json.dumps(sanitize_data(out_data))
 
 execute_pipeline("${targetDir}")
 `;
@@ -734,11 +742,12 @@ execute_pipeline("${targetDir}")
                 
                 pyodide.setStdout({ batched: (msg) => appendLog(msg, 'pyodide') });
 
-                const rawJsonResult = await pyodide.runPythonAsync(pythonCode);
+                await pyodide.runPythonAsync(pythonCode);
+                const rawJsonResult = pyodide.globals.get('global_result_json');
                 executionResults = JSON.parse(rawJsonResult);
 
-                if (executionResults && executionResults.results) {
-                    appendLog(`Fits successfully computed for ${executionResults.results.length} files!`, 'success');
+                if (executionResults && Array.isArray(executionResults.results) && executionResults.results.length > 0) {
+                    appendLog(`Fits successfully computed for ${executionResults.results.length} file(s)!`, 'success');
                     renderResultsUI(executionResults);
                 } else {
                     appendLog('No valid DATES data files could be processed.', 'warn');

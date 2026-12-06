@@ -1,4 +1,4 @@
-<!-- Build #2026.12.06.06 - Web DATESFit Client-Side Pyodide Pipeline -->
+<!-- Build #2026.12.06.07 - Web DATESFit Client-Side Pyodide Pipeline -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -32,7 +32,7 @@
                         Web DATESFit
                         <span class="text-xs font-normal px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">GitHub Pages Edition</span>
                     </h1>
-                    <p class="text-xs text-slate-400">Build #2026.12.06.06 — Client-Side Pyodide Pipeline</p>
+                    <p class="text-xs text-slate-400">Build #2026.12.06.07 — Pyodide WebAssembly Pipeline</p>
                 </div>
             </div>
 
@@ -342,9 +342,9 @@
 
                 appendLog('Files mounted successfully. Injecting DATESFit Python Core Engine...');
 
-                const minDistVal = parseFloat(document.getElementById('paramMinDist').value);
-                const maxDistVal = parseFloat(document.getElementById('paramMaxDist').value);
-                const nRunsVal = parseInt(document.getElementById('paramNRuns').value);
+                const minDistVal = parseFloat(document.getElementById('paramMinDist').value) || 0.45;
+                const maxDistVal = parseFloat(document.getElementById('paramMaxDist').value) || 100.0;
+                const nRunsVal = parseInt(document.getElementById('paramNRuns').value) || 100;
 
                 const pythonCode = `
 import os
@@ -649,17 +649,17 @@ json.dumps(execute_pipeline("${targetDir}"))
 
                 tr.innerHTML = `
                     <td class="p-3 border-r border-slate-800 font-medium text-slate-200">${row.File}</td>
-                    <td class="p-3 border-r border-slate-800">${row.N_Points}</td>
-                    <td class="p-3 border-r border-slate-800 text-cyan-400 font-semibold">${fmt(row.GEN)}</td>
-                    <td class="p-3 border-r border-slate-800 text-cyan-400">${fmt(row.SE)}</td>
-                    <td class="p-3 border-r border-slate-800">${fmt(row.Single_Gen_1)}</td>
-                    <td class="p-3 border-r border-slate-800">${fmt(row.Single_Gen_1_SE)}</td>
-                    <td class="p-3 border-r border-slate-800 ${row.Single_Shapiro_P > 0.001 ? 'text-emerald-400' : 'text-red-400'}">${fmt(row.Single_Shapiro_P, 4)}</td>
-                    <td class="p-3 border-r border-slate-800">${fmt(row.Double_Gen_1)}</td>
-                    <td class="p-3 border-r border-slate-800">${fmt(row.Double_Gen_2)}</td>
-                    <td class="p-3 border-r border-slate-800 ${row.Delta_AIC_1v2 >= 6.0 ? 'text-emerald-400 font-bold' : 'text-amber-400'}">${fmt(row.Delta_AIC_1v2)}</td>
-                    <td class="p-3 border-r border-slate-800 text-emerald-400 font-bold">${fmt(row.Chosen_T1)}</td>
-                    <td class="p-3 text-emerald-400 font-bold">${fmt(row.Chosen_T2)}</td>
+                    <td class="p-3 border-r border-slate-800 text-center">${row.N_Points}</td>
+                    <td class="p-3 border-r border-slate-800 text-cyan-400 font-semibold text-right">${fmt(row.GEN)}</td>
+                    <td class="p-3 border-r border-slate-800 text-cyan-400 text-right">${fmt(row.SE)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row.Single_Gen_1)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row.Single_Gen_1_SE)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right ${row.Single_Shapiro_P > 0.001 ? 'text-emerald-400' : 'text-red-400'}">${fmt(row.Single_Shapiro_P, 4)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row.Double_Gen_1)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row.Double_Gen_2)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right ${row.Delta_AIC_1v2 >= 6.0 ? 'text-emerald-400 font-bold' : 'text-amber-400'}">${fmt(row.Delta_AIC_1v2)}</td>
+                    <td class="p-3 border-r border-slate-800 text-emerald-400 font-bold text-right">${fmt(row.Chosen_T1)}</td>
+                    <td class="p-3 text-emerald-400 font-bold text-right">${fmt(row.Chosen_T2)}</td>
                 `;
                 summaryTableBody.appendChild(tr);
             });
@@ -670,7 +670,10 @@ json.dumps(execute_pipeline("${targetDir}"))
                 card.innerHTML = `
                     <div class="flex items-center justify-between mb-2 px-1">
                         <span class="text-xs font-mono font-bold text-slate-300">${plot.stem}</span>
-                        <a href="data:image/png;base64,${plot.image}" download="${plot.stem}_fit.png" class="text-xs text-cyan-400 hover:text-cyan-300">Save PNG</a>
+                        <a href="data:image/png;base64,${plot.image}" download="${plot.stem}_fit.png" class="text-xs text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Save PNG
+                        </a>
                     </div>
                     <img src="data:image/png;base64,${plot.image}" alt="${plot.stem} Fit" class="w-full h-auto rounded-lg bg-white">
                 `;

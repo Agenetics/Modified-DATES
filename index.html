@@ -1,4 +1,4 @@
-<!-- Build #2026.12.07.05 - Web Modified-DATES Client-Side Pipeline (± SE Plot Labels) -->
+<!-- Build #2026.12.07.07 - Web Modified-DATES Client-Side Pipeline (Matched Excel & HTML Table Schema) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -171,22 +171,22 @@
                     <table class="w-full text-left text-xs border-collapse">
                         <thead class="bg-slate-950 text-slate-400 uppercase font-mono border-b border-slate-800">
                             <tr>
-                                <th class="p-3 border-r border-slate-800">File</th>
-                                <th class="p-3 border-r border-slate-800">N_Pts</th>
+                                <th class="p-3 border-r border-slate-800">FILE</th>
+                                <th class="p-3 border-r border-slate-800">N_PTS</th>
                                 <th class="p-3 border-r border-slate-800 text-cyan-400">DATES GEN</th>
                                 <th class="p-3 border-r border-slate-800 text-cyan-400">DATES SE</th>
-                                <th class="p-3 border-r border-slate-800">1-Exp Gen1</th>
-                                <th class="p-3 border-r border-slate-800 text-emerald-400">1-Exp SE</th>
-                                <th class="p-3 border-r border-slate-800">1-Exp Shapiro P</th>
-                                <th class="p-3 border-r border-slate-800">2-Exp Gen1</th>
-                                <th class="p-3 border-r border-slate-800 text-emerald-400">2-Exp SE1</th>
-                                <th class="p-3 border-r border-slate-800">2-Exp Gen2</th>
-                                <th class="p-3 border-r border-slate-800 text-emerald-400">2-Exp SE2</th>
-                                <th class="p-3 border-r border-slate-800">Delta AIC</th>
-                                <th class="p-3 border-r border-slate-800 text-emerald-400">Chosen T1</th>
-                                <th class="p-3 border-r border-slate-800 text-emerald-400">Chosen T1 SE</th>
-                                <th class="p-3 border-r border-slate-800 text-emerald-400">Chosen T2</th>
-                                <th class="p-3 text-emerald-400">Chosen T2 SE</th>
+                                <th class="p-3 border-r border-slate-800">1-EXP GEN1</th>
+                                <th class="p-3 border-r border-slate-800 text-emerald-400">1-EXP SE</th>
+                                <th class="p-3 border-r border-slate-800">1-EXP SHAPIRO P</th>
+                                <th class="p-3 border-r border-slate-800">2-EXP GEN1</th>
+                                <th class="p-3 border-r border-slate-800 text-emerald-400">2-EXP SE1</th>
+                                <th class="p-3 border-r border-slate-800">2-EXP GEN2</th>
+                                <th class="p-3 border-r border-slate-800 text-emerald-400">2-EXP SE2</th>
+                                <th class="p-3 border-r border-slate-800">DELTA AIC</th>
+                                <th class="p-3 border-r border-slate-800 text-emerald-400">CHOSEN T1</th>
+                                <th class="p-3 border-r border-slate-800 text-emerald-400">CHOSEN T1 SE</th>
+                                <th class="p-3 border-r border-slate-800 text-emerald-400">CHOSEN T2</th>
+                                <th class="p-3 text-emerald-400">CHOSEN T2 SE</th>
                             </tr>
                         </thead>
                         <tbody id="summaryTableBody" class="divide-y divide-slate-800 font-mono text-slate-300">
@@ -650,7 +650,7 @@ def execute_pipeline(folder_dir):
         fname_lower = f.name.lower()
         if fname_lower in IGNORED_STEMS or fname_lower.endswith('.jout'):
             continue
-        if re.search(r'\\d+$', fname_lower):
+        if re.search(r'(\\d+)$', fname_lower):
             continue
         valid_files.append(f)
 
@@ -672,48 +672,45 @@ def execute_pipeline(folder_dir):
             delta_aic = (res1.get("aic", np.nan) - res2.get("aic", np.nan)) if (res1.get("success") and res2.get("success")) else np.nan
             jout_gen, jout_se = parse_jout_file(target_path, f_file.stem)
 
-            row = {
-                "Folder": target_path.name,
-                "File": f_file.name,
-                "N_Points": int(len(d_filt)),
-                "GEN": jout_gen, "SE": jout_se,
-                "Single_Gen_1": res1.get("generations", np.nan),
-                "Single_Gen_1_SE": res1.get("generations_se", np.nan),
-                "Single_AIC": res1.get("aic", np.nan),
-                "Single_Shapiro_P": res1.get("shapiro_p", np.nan),
-                "Double_Gen_1": res2.get("gen1", np.nan),
-                "Double_Gen_1_SE": res2.get("gen1_se", np.nan),
-                "Double_Gen_2": res2.get("gen2", np.nan),
-                "Double_Gen_2_SE": res2.get("gen2_se", np.nan),
-                "Double_AIC": res2.get("aic", np.nan),
-                "Double_Shapiro_P": res2.get("shapiro_p", np.nan),
-                "Delta_AIC_1v2": delta_aic,
-            }
-
-            s_p = row["Single_Shapiro_P"]
-            d_aic = row["Delta_AIC_1v2"]
-            valid_single = is_valid_param(row.get("Single_Gen_1"), row.get("Single_Gen_1_SE"))
+            s_p = res1.get("shapiro_p", np.nan)
+            d_aic = delta_aic
+            valid_single = is_valid_param(res1.get("generations"), res1.get("generations_se"))
             use_double = (not np.isnan(s_p) and s_p < SHAPIRO_P_THRESHOLD) and (not np.isnan(d_aic) and d_aic > DELTA_AIC_THRESHOLD)
 
             t1, t2 = np.nan, np.nan
             t1_se, t2_se = np.nan, np.nan
             if use_double:
-                valid_d1 = is_valid_param(row.get("Double_Gen_1"), row.get("Double_Gen_1_SE"))
-                valid_d2 = is_valid_param(row.get("Double_Gen_2"), row.get("Double_Gen_2_SE"))
+                valid_d1 = is_valid_param(res2.get("gen1"), res2.get("gen1_se"))
+                valid_d2 = is_valid_param(res2.get("gen2"), res2.get("gen2_se"))
                 if valid_d1 and valid_d2:
-                    t1, t2 = row.get("Double_Gen_1"), row.get("Double_Gen_2")
-                    t1_se, t2_se = row.get("Double_Gen_1_SE"), row.get("Double_Gen_2_SE")
+                    t1, t2 = res2.get("gen1"), res2.get("gen2")
+                    t1_se, t2_se = res2.get("gen1_se"), res2.get("gen2_se")
                 elif valid_single:
-                    t1 = row.get("Single_Gen_1")
-                    t1_se = row.get("Single_Gen_1_SE")
+                    t1 = res1.get("generations")
+                    t1_se = res1.get("generations_se")
             elif valid_single:
-                t1 = row.get("Single_Gen_1")
-                t1_se = row.get("Single_Gen_1_SE")
+                t1 = res1.get("generations")
+                t1_se = res1.get("generations_se")
 
-            row["Chosen_T1"] = t1
-            row["Chosen_T1_SE"] = t1_se
-            row["Chosen_T2"] = t2
-            row["Chosen_T2_SE"] = t2_se
+            # Structured exactly matching HTML table columns
+            row = {
+                "FILE": f_file.name,
+                "N_PTS": int(len(d_filt)),
+                "DATES GEN": jout_gen,
+                "DATES SE": jout_se,
+                "1-EXP GEN1": res1.get("generations", np.nan),
+                "1-EXP SE": res1.get("generations_se", np.nan),
+                "1-EXP SHAPIRO P": res1.get("shapiro_p", np.nan),
+                "2-EXP GEN1": res2.get("gen1", np.nan),
+                "2-EXP SE1": res2.get("gen1_se", np.nan),
+                "2-EXP GEN2": res2.get("gen2", np.nan),
+                "2-EXP SE2": res2.get("gen2_se", np.nan),
+                "DELTA AIC": delta_aic,
+                "CHOSEN T1": t1,
+                "CHOSEN T1 SE": t1_se,
+                "CHOSEN T2": t2,
+                "CHOSEN T2 SE": t2_se,
+            }
 
             results.append(row)
 
@@ -725,7 +722,7 @@ def execute_pipeline(folder_dir):
                 g1_v = res1['generations']
                 g1_s = res1.get('generations_se', np.nan)
                 if g1_s is not None and not np.isnan(g1_s):
-                    lbl1 = "1-Exp: {:.2f} \u00b1 {:.2f} gen".format(g1_v, g1_s)
+                    lbl1 = "1-Exp: {:.2f} ± {:.2f} gen".format(g1_v, g1_s)
                 else:
                     lbl1 = "1-Exp: {:.2f} gen".format(g1_v)
                 ax1.plot(d_smooth, single_exp(d_smooth, *res1["params"]), 'r--', label=lbl1)
@@ -736,8 +733,8 @@ def execute_pipeline(folder_dir):
                 g2_v = res2['gen2']
                 g2_s = res2.get('gen2_se', np.nan)
                 
-                str1 = "{:.2f} \u00b1 {:.2f}".format(g1_v, g1_s) if (g1_s is not None and not np.isnan(g1_s)) else "{:.2f}".format(g1_v)
-                str2 = "{:.2f} \u00b1 {:.2f}".format(g2_v, g2_s) if (g2_s is not None and not np.isnan(g2_s)) else "{:.2f}".format(g2_v)
+                str1 = "{:.2f} ± {:.2f}".format(g1_v, g1_s) if (g1_s is not None and not np.isnan(g1_s)) else "{:.2f}".format(g1_v)
+                str2 = "{:.2f} ± {:.2f}".format(g2_v, g2_s) if (g2_s is not None and not np.isnan(g2_s)) else "{:.2f}".format(g2_v)
                 lbl2 = "2-Exp: {} & {} gen".format(str1, str2)
                 ax1.plot(d_smooth, double_exp(d_smooth, *res2["popt"]), 'b-', label=lbl2)
 
@@ -747,7 +744,7 @@ def execute_pipeline(folder_dir):
             ax1.grid(True, linestyle=':', alpha=0.5)
 
             tick_text = "✓ 2-Exp Chosen" if use_double else "✓ 1-Exp Chosen"
-            ax1.text(0.12, 0.92, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
+            ax1.text(0.04, 0.95, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
                      color='#006100', ha='left', va='top', bbox=dict(boxstyle='round,pad=0.15', facecolor='#C6EFCE', edgecolor='#006100'))
 
             ax2.axhline(0, color='gray', linestyle='--', alpha=0.7)
@@ -827,22 +824,22 @@ execute_pipeline("${targetDir}")
                 const fmt = (v, dec=2) => (v === null || v === undefined || isNaN(v)) ? '-' : Number(v).toFixed(dec);
 
                 tr.innerHTML = `
-                    <td class="p-3 border-r border-slate-800 font-medium text-slate-200">${row.File}</td>
-                    <td class="p-3 border-r border-slate-800 text-center">${row.N_Points}</td>
-                    <td class="p-3 border-r border-slate-800 text-cyan-400 font-semibold text-right">${fmt(row.GEN)}</td>
-                    <td class="p-3 border-r border-slate-800 text-cyan-400 text-right">${fmt(row.SE)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row.Single_Gen_1)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right font-semibold text-emerald-400">${fmt(row.Single_Gen_1_SE)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right ${row.Single_Shapiro_P > 0.001 ? 'text-emerald-400' : 'text-red-400'}">${fmt(row.Single_Shapiro_P, 4)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row.Double_Gen_1)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right text-emerald-400">${fmt(row.Double_Gen_1_SE)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row.Double_Gen_2)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right text-emerald-400">${fmt(row.Double_Gen_2_SE)}</td>
-                    <td class="p-3 border-r border-slate-800 text-right ${row.Delta_AIC_1v2 >= 6.0 ? 'text-emerald-400 font-bold' : 'text-amber-400'}">${fmt(row.Delta_AIC_1v2)}</td>
-                    <td class="p-3 border-r border-slate-800 text-emerald-400 font-bold text-right">${fmt(row.Chosen_T1)}</td>
-                    <td class="p-3 border-r border-slate-800 text-emerald-400 text-right">${fmt(row.Chosen_T1_SE)}</td>
-                    <td class="p-3 border-r border-slate-800 text-emerald-400 font-bold text-right">${fmt(row.Chosen_T2)}</td>
-                    <td class="p-3 text-emerald-400 text-right">${fmt(row.Chosen_T2_SE)}</td>
+                    <td class="p-3 border-r border-slate-800 font-medium text-slate-200">${row["FILE"] || '-'}</td>
+                    <td class="p-3 border-r border-slate-800 text-center">${row["N_PTS"] || '-'}</td>
+                    <td class="p-3 border-r border-slate-800 text-cyan-400 font-semibold text-right">${fmt(row["DATES GEN"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-cyan-400 text-right">${fmt(row["DATES SE"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row["1-EXP GEN1"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-right font-semibold text-emerald-400">${fmt(row["1-EXP SE"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-right ${row["1-EXP SHAPIRO P"] > 0.001 ? 'text-emerald-400' : 'text-red-400'}">${fmt(row["1-EXP SHAPIRO P"], 4)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row["2-EXP GEN1"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-right text-emerald-400">${fmt(row["2-EXP SE1"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-right">${fmt(row["2-EXP GEN2"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-right text-emerald-400">${fmt(row["2-EXP SE2"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-right ${row["DELTA AIC"] >= 6.0 ? 'text-emerald-400 font-bold' : 'text-amber-400'}">${fmt(row["DELTA AIC"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-emerald-400 font-bold text-right">${fmt(row["CHOSEN T1"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-emerald-400 text-right">${fmt(row["CHOSEN T1 SE"])}</td>
+                    <td class="p-3 border-r border-slate-800 text-emerald-400 font-bold text-right">${fmt(row["CHOSEN T2"])}</td>
+                    <td class="p-3 text-emerald-400 text-right">${fmt(row["CHOSEN T2 SE"])}</td>
                 `;
                 summaryTableBody.appendChild(tr);
             });

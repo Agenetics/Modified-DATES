@@ -1,528 +1,365 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Web DATESFit - GitHub Pages Edition</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-  <!-- Inter Font -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-
-  <!-- Pyodide CDN -->
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f0f7ff',
-              100: '#e0effe',
-              500: '#0284c7',
-              600: '#0369a1',
-              700: '#075985',
-              900: '#0c4a6e',
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    /* Custom scrollbar styling */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.6);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(51, 65, 85, 0.8);
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(71, 85, 105, 1);
-    }
-    .custom-gradient {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web DATESFit — Admixture Decay Analysis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pyodide WebAssembly Engine -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
 </head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col antialiased selection:bg-cyan-500 selection:text-slate-900">
 
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
-
-  <!-- Header Header / Top Navbar -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex items-center space-x-3">
-        <div class="p-2 bg-sky-500/10 rounded-xl border border-sky-500/20 text-sky-400">
-          <i class="fa-solid fa-chart-line text-xl"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-bold text-slate-100 tracking-tight">Web DATESFit</h1>
-            <span class="text-xs bg-sky-500/10 text-sky-400 font-mono px-2 py-0.5 rounded border border-sky-500/20">GitHub Pages Edition</span>
-          </div>
-          <p class="text-xs text-slate-400">Build #2026.12.06.01 — DATESFit Client-Side Pyodide Pipeline</p>
-        </div>
-      </div>
-
-      <!-- Pyodide Status Badge -->
-      <div class="flex items-center gap-3">
-        <div id="pyodide-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
-          <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-          </span>
-          <span id="pyodide-status-text">Initializing Pyodide Engine...</span>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content Layout -->
-  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- Top Grid: Configuration Controls & File Selection -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-      <!-- Column 1 & 2: Folder Selector & Inputs -->
-      <div class="lg:col-span-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-semibold text-slate-200 flex items-center gap-2">
-              <i class="fa-regular fa-folder-open text-sky-400"></i> Select Local Data Directory
-            </h2>
-            <span class="text-xs text-slate-400">Supports *.fit, *.txt, *.dates, *.dat, *.csv, *.jout</span>
-          </div>
-
-          <!-- Webkitdirectory Input -->
-          <div class="relative border-2 border-dashed border-slate-700 hover:border-sky-500/50 transition-colors rounded-xl p-6 text-center bg-slate-950/40 cursor-pointer group" id="drop-zone">
-            <input type="file" id="folder-input" webkitdirectory directory multiple class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10">
-            <div class="space-y-2 pointer-events-none">
-              <div class="w-12 h-12 rounded-full bg-slate-800 group-hover:bg-sky-500/10 text-slate-400 group-hover:text-sky-400 flex items-center justify-center mx-auto transition-colors">
-                <i class="fa-solid fa-folder-plus text-xl"></i>
-              </div>
-              <p class="text-sm font-medium text-slate-300">Click to choose folder or drag & drop directory here</p>
-              <p id="selected-folder-info" class="text-xs font-mono text-sky-400 font-semibold truncate max-w-md mx-auto">No folder selected</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Files Stats Bar -->
-        <div class="grid grid-cols-3 gap-3 bg-slate-950/50 p-3 rounded-xl border border-slate-800 text-center text-xs">
-          <div>
-            <span class="text-slate-400 block">Total Files Picked</span>
-            <span id="stat-total-files" class="font-mono text-sm font-bold text-slate-200">0</span>
-          </div>
-          <div>
-            <span class="text-slate-400 block">DATES Datasets</span>
-            <span id="stat-dates-files" class="font-mono text-sm font-bold text-sky-400">0</span>
-          </div>
-          <div>
-            <span class="text-slate-400 block">Jackknife Files (.out)</span>
-            <span id="stat-jack-files" class="font-mono text-sm font-bold text-emerald-400">0</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Column 3: Pipeline Parameters -->
-      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4">
-        <div>
-          <h2 class="text-base font-semibold text-slate-200 mb-4 flex items-center gap-2">
-            <i class="fa-solid fa-sliders text-sky-400"></i> Fit Parameters
-          </h2>
-
-          <div class="space-y-3.5 text-xs">
-            <!-- Min Dist -->
-            <div class="flex items-center justify-between">
-              <label for="min-dist" class="text-slate-300 font-medium">Min Distance (cM):</label>
-              <input type="number" id="min-dist" value="0.45" step="0.05" min="0" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-right text-slate-100 font-mono focus:border-sky-500 focus:outline-none">
+    <!-- Header Banner -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-white tracking-wide flex items-center gap-2">
+                        Web DATESFit
+                        <span class="text-xs font-normal px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">GitHub Pages Edition</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Build #2026.12.06.02 — DATESFit Client-Side Pyodide Pipeline</p>
+                </div>
             </div>
 
-            <!-- Max Dist -->
-            <div class="flex items-center justify-between">
-              <label for="max-dist" class="text-slate-300 font-medium">Max Distance (cM):</label>
-              <input type="number" id="max-dist" value="100.0" step="1.0" min="1" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-right text-slate-100 font-mono focus:border-sky-500 focus:outline-none">
+            <!-- System Engine Status Pill -->
+            <div id="statusPill" class="flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/30 transition-all duration-300">
+                <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="statusText">Initializing Pyodide WASM...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Top Input Control Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Folder Selector Card (2 Columns) -->
+            <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl relative overflow-hidden flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-semibold text-slate-200 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                            Select Local Data Directory
+                        </h2>
+                        <span class="text-xs text-slate-400">Supports *.fit, *.txt, *.dates, *.dat, *.csv, *.jout</span>
+                    </div>
+
+                    <!-- Drag & Drop Zone -->
+                    <label id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-cyan-500/50 bg-slate-950/50 hover:bg-slate-900/50 rounded-xl p-8 flex flex-col items-center justify-center cursor-pointer transition-all text-center group">
+                        <input type="file" id="folderInput" webkitdirectory directory multiple class="hidden" disabled>
+                        <div class="w-12 h-12 rounded-full bg-slate-800 group-hover:bg-cyan-950/50 group-hover:text-cyan-400 text-slate-400 flex items-center justify-center mb-3 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-300 group-hover:text-cyan-300">Click to choose folder or drag & drop directory here</p>
+                        <p id="folderNameDisplay" class="text-xs text-slate-500 mt-1">No folder selected</p>
+                    </label>
+                </div>
+
+                <!-- File Counter Stats -->
+                <div class="mt-4 grid grid-cols-3 gap-2 pt-4 border-t border-slate-800/80 text-center">
+                    <div class="bg-slate-950/40 p-2 rounded-lg">
+                        <span class="text-xs text-slate-400 block">Total Files Picked</span>
+                        <span id="statTotalFiles" class="text-base font-bold text-slate-200">0</span>
+                    </div>
+                    <div class="bg-slate-950/40 p-2 rounded-lg">
+                        <span class="text-xs text-slate-400 block">DATES Datasets</span>
+                        <span id="statDatesFiles" class="text-base font-bold text-cyan-400">0</span>
+                    </div>
+                    <div class="bg-slate-950/40 p-2 rounded-lg">
+                        <span class="text-xs text-slate-400 block">Jackknife Files (.out)</span>
+                        <span id="statJackknifeFiles" class="text-base font-bold text-emerald-400">0</span>
+                    </div>
+                </div>
             </div>
 
-            <!-- Multi-start Runs -->
-            <div class="flex items-center justify-between">
-              <label for="n-runs" class="text-slate-300 font-medium">Multi-start Runs (2-Exp):</label>
-              <input type="number" id="n-runs" value="100" step="10" min="10" max="500" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-right text-slate-100 font-mono focus:border-sky-500 focus:outline-none">
+            <!-- Parameters Card (1 Column) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl flex flex-col justify-between">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-200 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        Fit Parameters
+                    </h2>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Min Distance (cM):</label>
+                            <input type="number" id="paramMinDist" value="0.45" step="0.05" min="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Max Distance (cM):</label>
+                            <input type="number" id="paramMaxDist" value="100.0" step="1.0" min="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Multi-start Runs (2-Exp):</label>
+                            <input type="number" id="paramNRuns" value="100" step="10" min="10" max="500" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div class="flex items-center justify-between pt-2">
+                            <label class="text-xs text-slate-300">Export Point Debug Excel:</label>
+                            <input type="checkbox" id="paramDebugExcel" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-cyan-500/20">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="runBtn" disabled class="w-full mt-6 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-cyan-950/50 flex items-center justify-center space-x-2 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Run DATESFit Pipeline</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Terminal Console Log Panel -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+            <div class="bg-slate-950/80 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span class="w-3 h-3 rounded-full bg-red-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-amber-500/80"></span>
+                    <span class="w-3 h-3 rounded-full bg-emerald-500/80"></span>
+                    <span class="text-xs font-mono text-slate-400 pl-2">PYODIDE EXECUTION CONSOLE LOG</span>
+                </div>
+                <button id="clearLogBtn" class="text-xs text-slate-500 hover:text-slate-300">Clear</button>
+            </div>
+            <pre id="consoleLog" class="p-4 font-mono text-xs text-slate-300 h-40 overflow-y-auto custom-scrollbar leading-relaxed whitespace-pre-wrap"></pre>
+        </div>
+
+        <!-- Download & Results Dashboard (Hidden until execution finishes) -->
+        <div id="resultsContainer" class="hidden space-y-6">
+
+            <!-- Download Action Cards -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-200">Execution Completed Successfully</h3>
+                        <p class="text-xs text-slate-400">Download formatted summary Excel spreadsheet or inspect fit plots below.</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button id="downloadExcelBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-4 py-2.5 rounded-lg flex items-center space-x-2 transition-colors shadow-lg shadow-emerald-950/40">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Download Summary Excel (.xlsx)</span>
+                    </button>
+                </div>
             </div>
 
-            <!-- Debug Excel Checkbox -->
-            <div class="flex items-center justify-between pt-1 border-t border-slate-800/80">
-              <label for="debug-excel" class="text-slate-300 font-medium cursor-pointer">Export Point Debug Excel:</label>
-              <input type="checkbox" id="debug-excel" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-sky-500 focus:ring-sky-500 focus:ring-offset-slate-900 cursor-pointer">
+            <!-- Summary Fit Data Table -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+                <div class="px-6 py-4 border-b border-slate-800">
+                    <h3 class="text-sm font-semibold text-slate-200">DATES Model Fit Summary Table</h3>
+                </div>
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="bg-slate-950 text-slate-400 uppercase font-mono border-b border-slate-800">
+                            <tr>
+                                <th class="p-3 border-r border-slate-800">Folder</th>
+                                <th class="p-3 border-r border-slate-800">N_Pts</th>
+                                <th class="p-3 border-r border-slate-800 text-cyan-400">DATES GEN</th>
+                                <th class="p-3 border-r border-slate-800 text-cyan-400">DATES SE</th>
+                                <th class="p-3 border-r border-slate-800">1-Exp Gen1</th>
+                                <th class="p-3 border-r border-slate-800">1-Exp SE</th>
+                                <th class="p-3 border-r border-slate-800">1-Exp Shapiro P</th>
+                                <th class="p-3 border-r border-slate-800">2-Exp Gen1</th>
+                                <th class="p-3 border-r border-slate-800">2-Exp Gen2</th>
+                                <th class="p-3 border-r border-slate-800">Delta AIC</th>
+                                <th class="p-3 border-r border-slate-800 text-emerald-400">Chosen T1</th>
+                                <th class="p-3 text-emerald-400">Chosen T2</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summaryTableBody" class="divide-y divide-slate-800 font-mono text-slate-300">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
-          </div>
+
+            <!-- Plot Visualizations Grid -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+                <h3 class="text-sm font-semibold text-slate-200 mb-4">Generated Fit Curves & Residual Plots</h3>
+                <div id="plotsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Plot PNG cards rendered here -->
+                </div>
+            </div>
+
         </div>
 
-        <!-- Action Button -->
-        <button id="run-pipeline-btn" disabled class="w-full py-3 px-4 rounded-xl font-semibold text-sm bg-slate-800 text-slate-500 cursor-not-allowed transition-all shadow-lg flex items-center justify-center gap-2">
-          <i class="fa-solid fa-play"></i> Run DATESFit Pipeline
-        </button>
-      </div>
+    </main>
 
-    </div>
+    <!-- Pyodide Core Initialization Script -->
+    <script>
+        // Global State & UI Handles
+        let pyodide = null;
+        let selectedFiles = [];
+        let executionResults = null;
 
-    <!-- Live Log Console -->
-    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl overflow-hidden">
-      <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
-        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-          <i class="fa-solid fa-terminal text-sky-400"></i> Pyodide Execution Console Log
-        </h3>
-        <button id="clear-log-btn" class="text-xs text-slate-500 hover:text-slate-300 transition-colors">Clear</button>
-      </div>
-      <div id="log-output" class="font-mono text-xs text-slate-300 h-32 overflow-y-auto space-y-1 bg-slate-950/80 p-3 rounded-lg border border-slate-950">
-        <div class="text-slate-500">[System] Initializing application environment...</div>
-      </div>
-    </div>
+        const logEl = document.getElementById('consoleLog');
+        const statusPill = document.getElementById('statusPill');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const folderInput = document.getElementById('folderInput');
+        const runBtn = document.getElementById('runBtn');
 
-    <!-- Results Section -->
-    <div id="results-section" class="hidden space-y-6">
+        function appendLog(msg, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            let colorClass = 'text-slate-300';
+            if (type === 'error') colorClass = 'text-red-400 font-bold';
+            if (type === 'success') colorClass = 'text-emerald-400 font-semibold';
+            if (type === 'warn') colorClass = 'text-amber-400';
+            if (type === 'pyodide') colorClass = 'text-cyan-300';
 
-      <!-- Action Bar for Excel Downloads -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div>
-          <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
-            <i class="fa-solid fa-square-poll-vertical text-emerald-400"></i> Analysis Output Results
-          </h3>
-          <p class="text-xs text-slate-400">Interactive model selection results and generated Excel spreadsheets.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <button id="download-summary-excel-btn" class="flex-1 sm:flex-none px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
-            <i class="fa-solid fa-file-excel"></i> Download Master Summary Excel
-          </button>
-          <button id="download-debug-excel-btn" class="hidden flex-1 sm:flex-none px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 shadow-lg transition-all flex items-center justify-center gap-2">
-            <i class="fa-solid fa-file-csv"></i> Download Point Debug Excel
-          </button>
-        </div>
-      </div>
+            logEl.innerHTML += `<span class="${colorClass}">[${time}] ${msg}</span>\n`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
 
-      <!-- Data Table Dashboard -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl overflow-hidden">
-        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Model Selection & Parameters Summary Table</h4>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-950 text-slate-300 border-b border-slate-800 font-semibold font-mono">
-                <th class="p-2.5 border-r border-slate-800">Folder</th>
-                <th class="p-2.5 border-r border-slate-800 text-center">N_Pts</th>
-                <th class="p-2.5 border-r border-slate-800 text-center bg-slate-900/80" colspan="2">DATES GEN / SE</th>
-                <th class="p-2.5 border-r border-slate-800 text-center bg-slate-900/40" colspan="4">MODIFIED DATES 1-EXP FIT</th>
-                <th class="p-2.5 border-r border-slate-800 text-center bg-slate-900/80" colspan="6">MODIFIED DATES 2-EXP FIT</th>
-                <th class="p-2.5 border-r border-slate-800 text-center">ΔAIC</th>
-                <th class="p-2.5 text-center bg-emerald-950/40" colspan="4">FINAL CHOSEN OUTPUT</th>
-              </tr>
-              <tr class="bg-slate-950/70 text-slate-400 border-b border-slate-800 text-[11px] font-mono">
-                <th class="p-2 border-r border-slate-800">Name</th>
-                <th class="p-2 border-r border-slate-800 text-center">Qty</th>
-                <!-- DATES -->
-                <th class="p-2 border-r border-slate-800 text-right">GEN</th>
-                <th class="p-2 border-r border-slate-800 text-right">SE</th>
-                <!-- 1-EXP -->
-                <th class="p-2 border-r border-slate-800 text-right">Gen_1</th>
-                <th class="p-2 border-r border-slate-800 text-right">Gen_1_SE</th>
-                <th class="p-2 border-r border-slate-800 text-right">AIC</th>
-                <th class="p-2 border-r border-slate-800 text-right">Shapiro_P</th>
-                <!-- 2-EXP -->
-                <th class="p-2 border-r border-slate-800 text-right">Gen_1</th>
-                <th class="p-2 border-r border-slate-800 text-right">SE_1</th>
-                <th class="p-2 border-r border-slate-800 text-right">Gen_2</th>
-                <th class="p-2 border-r border-slate-800 text-right">SE_2</th>
-                <th class="p-2 border-r border-slate-800 text-right">AIC</th>
-                <th class="p-2 border-r border-slate-800 text-right">Shapiro_P</th>
-                <!-- ΔAIC -->
-                <th class="p-2 border-r border-slate-800 text-right">1v2</th>
-                <!-- Chosen -->
-                <th class="p-2 border-r border-slate-800 text-right font-bold text-emerald-400">T1</th>
-                <th class="p-2 border-r border-slate-800 text-right text-emerald-400">T1_SE</th>
-                <th class="p-2 border-r border-slate-800 text-right font-bold text-sky-400">T2</th>
-                <th class="p-2 text-right text-sky-400">T2_SE</th>
-              </tr>
-            </thead>
-            <tbody id="summary-table-body" class="divide-y divide-slate-800/60 font-mono">
-              <!-- Dynamically populated rows -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Plots Gallery -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl">
-        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-          <i class="fa-solid fa-image text-sky-400"></i> High-Resolution Fit Plots Gallery
-        </h4>
-        <div id="plots-gallery" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <!-- Dynamically populated images -->
-        </div>
-      </div>
-
-    </div>
-
-  </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-slate-800 bg-slate-900/50 py-4 mt-auto">
-    <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <div>DATESFit Pipeline Pyodide Engine &bull; Web Assembly Powered</div>
-      <div>Strict T &ge; 0.01 & SE &ge; 0.01 Validation Threshold</div>
-    </div>
-  </footer>
-
-  <!-- Web Logic JavaScript -->
-  <script>
-    // State variables
-    let pyodide = null;
-    let selectedFilesMap = new Map(); // path -> File object
-    let summaryExcelBase64 = null;
-    let debugExcelBase64Map = new Map();
-
-    const logOutput = document.getElementById('log-output');
-    const pyodideStatusBadge = document.getElementById('pyodide-status-badge');
-    const pyodideStatusText = document.getElementById('pyodide-status-text');
-    const runBtn = document.getElementById('run-pipeline-btn');
-    const folderInput = document.getElementById('folder-input');
-
-    // Utility Logger
-    function log(msg, type = 'info') {
-      const div = document.createElement('div');
-      const time = new Date().toLocaleTimeString();
-      let colorClass = 'text-slate-300';
-      if (type === 'error') colorClass = 'text-rose-400 font-semibold';
-      if (type === 'success') colorClass = 'text-emerald-400 font-semibold';
-      if (type === 'system') colorClass = 'text-sky-400 font-medium';
-      
-      div.className = colorClass;
-      div.innerHTML = `<span class="text-slate-600">[${time}]</span> ${msg}`;
-      logOutput.appendChild(div);
-      logOutput.scrollTop = logOutput.scrollHeight;
-    }
-
-    document.getElementById('clear-log-btn').addEventListener('click', () => {
-      logOutput.innerHTML = '<div class="text-slate-500">[System] Log cleared.</div>';
-    });
-
-    // Initialize Pyodide Engine
-    async function initPyodideEngine() {
-      try {
-        log('Loading Pyodide WebAssembly runtime (v0.26.4)...', 'system');
-        pyodide = await loadPyodide({
-          indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
+        document.getElementById('clearLogBtn').addEventListener('click', () => {
+            logEl.innerHTML = '';
         });
 
-        log('Pyodide loaded. Installing Python core packages (numpy, scipy, pandas, matplotlib, micropip)...', 'system');
-        await pyodide.loadPackage(['numpy', 'scipy', 'pandas', 'matplotlib', 'micropip']);
-        
-        log('Installing openpyxl package via micropip...', 'system');
-        const micropip = pyodide.pyimport('micropip');
-        await micropip.install('openpyxl');
-        
-        log('All Python packages successfully installed into Pyodide virtual env!', 'success');
-
-        pyodideStatusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-        pyodideStatusBadge.innerHTML = `
-          <span class="relative flex h-2 w-2">
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span>Pyodide Engine Ready</span>
-        `;
-        
-        updateRunButtonState();
-      } catch (err) {
-        log(`Failed to initialize Pyodide engine: ${err.message}`, 'error');
-        pyodideStatusBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
-        pyodideStatusText.textContent = 'Pyodide Initialization Failed';
-      }
-    }
-
-    // Handle Folder Selection
-    folderInput.addEventListener('change', (e) => {
-      const files = Array.from(e.target.files);
-      selectedFilesMap.clear();
-
-      if (files.length === 0) {
-        document.getElementById('selected-folder-info').textContent = 'No folder selected';
-        document.getElementById('stat-total-files').textContent = '0';
-        document.getElementById('stat-dates-files').textContent = '0';
-        document.getElementById('stat-jack-files').textContent = '0';
-        updateRunButtonState();
-        return;
-      }
-
-      let firstRelPath = files[0].webkitRelativePath || files[0].name;
-      let rootFolderName = firstRelPath.split('/')[0] || 'Selected Folder';
-      document.getElementById('selected-folder-info').textContent = `📁 ${rootFolderName} (${files.length} total files)`;
-
-      let datesCount = 0;
-      let jackCount = 0;
-
-      const validExts = ['.fit', '.txt', '.dates', '.dat', '.csv'];
-
-      files.forEach(file => {
-        const relPath = file.webkitRelativePath || file.name;
-        selectedFilesMap.set(relPath, file);
-
-        const lowerName = file.name.toLowerCase();
-        if (validExts.some(ext => lowerName.endsWith(ext))) {
-          datesCount++;
-        }
-        if (lowerName.includes('.out:') || lowerName.includes('.out.')) {
-          jackCount++;
-        }
-      });
-
-      document.getElementById('stat-total-files').textContent = files.length;
-      document.getElementById('stat-dates-files').textContent = datesCount;
-      document.getElementById('stat-jack-files').textContent = jackCount;
-
-      log(`Folder loaded: "${rootFolderName}" with ${files.length} total files (${datesCount} potential DATES data files).`, 'info');
-      updateRunButtonState();
-    });
-
-    function updateRunButtonState() {
-      if (pyodide && selectedFilesMap.size > 0) {
-        runBtn.disabled = false;
-        runBtn.className = 'w-full py-3 px-4 rounded-xl font-semibold text-sm bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-400 hover:to-sky-500 text-white cursor-pointer transition-all shadow-lg shadow-sky-500/20 flex items-center justify-center gap-2';
-      } else {
-        runBtn.disabled = true;
-        runBtn.className = 'w-full py-3 px-4 rounded-xl font-semibold text-sm bg-slate-800 text-slate-500 cursor-not-allowed transition-all shadow-lg flex items-center justify-center gap-2';
-      }
-    }
-
-    // Execute Pipeline on Pyodide MEMFS
-    runBtn.addEventListener('click', async () => {
-      if (!pyodide || selectedFilesMap.size === 0) return;
-
-      runBtn.disabled = true;
-      runBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Running Analysis...`;
-
-      log('Mounting selected files into Pyodide virtual MEMFS filesystem...', 'system');
-
-      try {
-        // Clear old MEMFS virtual data directory
-        try {
-          pyodide.FS.rmdir('/data');
-        } catch(e) {}
-        
-        pyodide.FS.mkdir('/data');
-
-        // Write user files to Pyodide MEMFS
-        for (let [relPath, file] of selectedFilesMap.entries()) {
-          const buffer = await file.arrayBuffer();
-          const data = new Uint8Array(buffer);
-
-          const parts = relPath.split('/');
-          let currentPath = '/data';
-          
-          for (let i = 0; i < parts.length - 1; i++) {
-            currentPath += '/' + parts[i];
+        // Initialize Pyodide Runtime
+        async function initPyodideEngine() {
             try {
-              pyodide.FS.mkdir(currentPath);
-            } catch (e) {
-              // Directory already exists
+                appendLog('System initializing application environment...');
+                appendLog('Loading Pyodide WebAssembly runtime (v0.26.4)...');
+
+                pyodide = await loadPyodide();
+                appendLog('Pyodide loaded. Installing Python core packages (numpy, scipy, pandas, matplotlib, micropip)...');
+                
+                await pyodide.loadPackage(['numpy', 'scipy', 'pandas', 'matplotlib', 'micropip']);
+                appendLog('Installing openpyxl package via micropip...');
+                await pyodide.runPythonAsync(`
+                    import micropip
+                    await micropip.install('openpyxl')
+                `);
+
+                appendLog('All Python packages successfully installed into Pyodide virtual env!', 'success');
+
+                // Update Status UI
+                statusPill.className = 'flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+                statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                statusText.textContent = 'Pyodide Ready';
+
+                folderInput.disabled = false;
+            } catch (err) {
+                appendLog(`Failed to initialize Pyodide engine: ${err.message}`, 'error');
+                statusPill.className = 'flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/30';
+                statusDot.className = 'w-2 h-2 rounded-full bg-red-400';
+                statusText.textContent = 'Pyodide Initialization Failed';
             }
-          }
-          const fullPath = '/data/' + relPath;
-          pyodide.FS.writeFile(fullPath, data);
         }
 
-        log('Files mounted successfully. Injecting DATESFit Python Core Engine...', 'system');
+        // Handle Folder Selection
+        folderInput.addEventListener('change', (e) => {
+            selectedFiles = Array.from(e.target.files);
+            if (!selectedFiles.length) return;
 
-        const minDist = parseFloat(document.getElementById('min-dist').value) || 0.45;
-        const maxDist = parseFloat(document.getElementById('max-dist').value) || 100.0;
-        const nRuns = parseInt(document.getElementById('n-runs').value) || 100;
-        const debugExcel = document.getElementById('debug-excel').checked;
+            const folderName = selectedFiles[0].webkitRelativePath.split('/')[0] || 'Selected Folder';
+            document.getElementById('folderNameDisplay').textContent = `Folder: "${folderName}" (${selectedFiles.length} items)`;
 
-        // Python Script string
-        const pythonScript = `
-import glob
+            // Filter supported extensions
+            const datesExts = ['.fit', '.dates', '.dat', '.csv', '.txt'];
+            const datesFiles = selectedFiles.filter(f => datesExts.some(ext => f.name.toLowerCase().endsWith(ext)) && !f.name.toLowerCase().endsWith('.jout'));
+            const jackknifeFiles = selectedFiles.filter(f => f.name.includes('.out') || f.name.includes('.ou'));
+
+            document.getElementById('statTotalFiles').textContent = selectedFiles.length;
+            document.getElementById('statDatesFiles').textContent = datesFiles.length;
+            document.getElementById('statJackknifeFiles').textContent = jackknifeFiles.length;
+
+            appendLog(`Folder loaded: "${folderName}" with ${selectedFiles.length} total files (${datesFiles.length} potential DATES data files).`, 'pyodide');
+
+            runBtn.disabled = datesFiles.length === 0;
+        });
+
+        // Run DATESFit Pipeline Execution
+        runBtn.addEventListener('click', async () => {
+            if (!selectedFiles.length || !pyodide) return;
+
+            runBtn.disabled = true;
+            runBtn.querySelector('span').textContent = 'Processing Fits...';
+
+            try {
+                appendLog('Mounting selected files into Pyodide virtual MEMFS filesystem...');
+
+                // Recreate Virtual Folder Structure inside Pyodide FS
+                pyodide.FS.mkdirTree('/data');
+                const folderName = selectedFiles[0].webkitRelativePath.split('/')[0];
+                const targetDir = `/data/${folderName}`;
+
+                try { pyodide.FS.mkdirTree(targetDir); } catch(e) {}
+
+                for (const file of selectedFiles) {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const uint8Array = new Uint8Array(arrayBuffer);
+                    const relPath = file.webkitRelativePath.substring(folderName.length + 1);
+                    
+                    if (relPath) {
+                        const fullPath = `${targetDir}/${relPath}`;
+                        const parentDir = fullPath.substring(0, fullPath.lastIndexOf('/'));
+                        try { pyodide.FS.mkdirTree(parentDir); } catch(e) {}
+                        pyodide.FS.writeFile(fullPath, uint8Array);
+                    }
+                }
+
+                appendLog('Files mounted successfully. Injecting DATESFit Python Core Engine...');
+
+                // Inject Python Pipeline Code
+                const pythonCode = `
 import os
-from pathlib import Path
+import glob
 import re
+import json
 import base64
+import io
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
+from pathlib import Path
 from scipy.optimize import curve_fit
 from scipy.stats import shapiro
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import openpyxl
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.utils import get_column_letter
 
-# Parameters from JS
-MIN_DIST = ${minDist}
-MAX_DIST = ${maxDist}
-N_RUNS = ${nRuns}
-DEBUG_EXCEL = ${debugExcel ? 'True' : 'False'}
-
-DEFAULT_OUTPUT_SUBDIR = "Modified_dates_results"
-FILE_EXTENSIONS = ["*.fit", "*.txt", "*.dates", "*.dat", "*.csv"]
-JACKKNIFE_PATTERNS = ["{stem}.out:*", "{stem}.out.*", "{stem}.ou:*", "{stem}.ou.*"]
-MAP_FILE_PATTERNS = ["*.map", "*.snp", "*.bim"]
-
+DEFAULT_MIN_DIST = ${parseFloat(document.getElementById('paramMinDist').value)}
+DEFAULT_MAX_DIST = ${parseFloat(document.getElementById('paramMaxDist').value)}
 MIN_DATA_POINTS = 6
 MIN_SHAPIRO_POINTS = 3
+DEFAULT_N_RUNS = ${parseInt(document.getElementById('paramNRuns').value)}
 SINGLE_EXP_BOUNDS = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
 DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
 MIN_VALID_JACKKNIFE_CHROMS = 3
-
 SHAPIRO_P_THRESHOLD = 0.001
 DELTA_AIC_THRESHOLD = 6.0
 MIN_MEAN_TO_SE_RATIO = 2.0
 MIN_VALID_PARAM_VALUE = 0.01
 MIN_VALID_SE_VALUE = 0.01
 
-EXCEL_HEADER_HEIGHT = 26
-EXCEL_ROW_HEIGHT = 20
-EXCEL_SHAPIRO_DECIMALS = 4
-EXCEL_DEFAULT_DECIMALS = 2
-EXCEL_DEBUG_VAL_DECIMALS = 6
+class NpEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, np.integer): return int(obj)
+        if isinstance(obj, np.floating): return None if np.isnan(obj) else float(obj)
+        if isinstance(obj, np.ndarray): return obj.tolist()
+        if isinstance(obj, np.bool_): return bool(obj)
+        return super(NpEncoder, self).default(obj)
 
 def single_exp(d, A, lam, c):
     return A * np.exp(-lam * d) + c
 
 def double_exp(d, A1, lam1, A2, lam2, c):
     return A1 * np.exp(-lam1 * d) + A2 * np.exp(-lam2 * d) + c
-
-def parse_jout_file(folder_path, file_stem=None):
-    folder = Path(folder_path)
-    jout_files = sorted(folder.glob("*.jout"))
-    if file_stem:
-        stem_jout = folder / f"{file_stem}.jout"
-        if stem_jout.exists():
-            jout_files = [stem_jout]
-    if not jout_files:
-        return np.nan, np.nan
-    try:
-        content = jout_files[0].read_text(encoding="utf-8", errors="replace")
-        def extract_val(pattern):
-            m = re.search(pattern, content, flags=re.IGNORECASE)
-            return float(m.group(1)) if m else np.nan
-        mean_val = extract_val(r"\\bmean\\s*:\\s*([+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)")
-        se_val = extract_val(r"\\bstd\\s*error\\s*:\\s*([+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)")
-        return mean_val, se_val
-    except Exception:
-        return np.nan, np.nan
 
 def compute_metrics(y_true, y_pred, num_params):
     n = len(y_true)
@@ -543,115 +380,46 @@ def compute_metrics(y_true, y_pred, num_params):
             shapiro_stat, shapiro_p = np.nan, np.nan
     else:
         shapiro_stat, shapiro_p = np.nan, np.nan
+
     return rss, r2, aic, bic, shapiro_stat, shapiro_p
 
 def load_dates_file(file_path):
     try:
-        df = pd.read_csv(file_path, sep=r"\\s+", comment="#", header=None)
-        df = df.apply(pd.to_numeric, errors="coerce").dropna()
+        # Check first line to ensure file is numeric DATES data, skip if text document (e.g. HELP.txt)
+        with open(file_path, 'r') as f:
+            for line in f:
+                line_str = line.strip()
+                if line_str and not line_str.startswith('#'):
+                    tokens = line_str.split()
+                    if not any(t.replace('.','',1).replace('-','',1).isdigit() for t in tokens):
+                        raise ValueError("Non-numeric text content detected")
+                    break
+
+        df = pd.read_csv(file_path, sep=r'\\s+', comment='#', header=None)
+        df = df.apply(pd.to_numeric, errors='coerce').dropna()
         if df.shape[1] < 2:
-            df = pd.read_csv(file_path, sep=",", comment="#", header=None)
-            df = df.apply(pd.to_numeric, errors="coerce").dropna()
+            df = pd.read_csv(file_path, sep=',', comment='#', header=None)
+            df = df.apply(pd.to_numeric, errors='coerce').dropna()
         return df.iloc[:, 0].values, df.iloc[:, 1].values
     except Exception as e:
         raise IOError(f"Could not read file {file_path}: {e}")
 
-def get_chromosomal_jackknife_files(base_file_path):
-    base_path = Path(base_file_path)
-    stem = base_path.name.split(".")[0]
-    parent = base_path.parent
-    patterns = [pat.format(stem=stem) for pat in JACKKNIFE_PATTERNS]
-    out_files = []
-    for pat in patterns:
-        out_files.extend(list(parent.glob(pat)))
-    valid_files = []
-    for f in set(out_files):
-        ext = re.split(r"[:.]", f.name)[-1]
-        if ext.isdigit():
-            valid_files.append((int(ext), f))
-    valid_files.sort(key=lambda x: x[0])
-    return [f for _, f in valid_files]
+def parse_jout_file(folder_path, file_stem=None):
+    folder = Path(folder_path)
+    jout_files = sorted(folder.glob("*.jout"))
+    if file_stem:
+        stem_jout = folder / f"{file_stem}.jout"
+        if stem_jout.exists(): jout_files = [stem_jout]
+    if not jout_files: return np.nan, np.nan
 
-def load_snp_weights(base_file_path):
-    parent = Path(base_file_path).parent
-    map_files = []
-    for pat in MAP_FILE_PATTERNS:
-        map_files.extend(list(parent.glob(pat)))
-    counts = {}
-    if not map_files:
-        return counts
-    try:
-        with open(map_files[0], "r") as f:
-            for line in f:
-                if line.startswith("#"): continue
-                parts = line.strip().split()
-                if len(parts) >= 2:
-                    chr_str = parts[1] if len(parts) >= 4 else parts[0]
-                    if chr_str.isdigit():
-                        c_num = int(chr_str)
-                        counts[c_num] = counts.get(c_num, 0) + 1
-    except Exception:
-        pass
-    return counts
+    content = jout_files[0].read_text(encoding='utf-8', errors='replace')
+    def extract_val(pattern):
+        m = re.search(pattern, content, flags=re.IGNORECASE)
+        return float(m.group(1)) if m else np.nan
 
-def dowtjack_se(g_full, g_jack, w_jack):
-    g_jack = np.array(g_jack, dtype=float)
-    w_jack = np.array(w_jack, dtype=float)
-    n = len(g_jack)
-    if n < 2: return np.nan
-    W = np.sum(w_jack)
-    if W <= 0: return np.nan
-    hi = W / w_jack
-    pseudo = hi * g_full - (hi - 1.0) * g_jack
-    ymean = np.mean(pseudo)
-    diff = pseudo - ymean
-    var = np.sum((diff**2) / (hi - 1.0)) / n
-    return np.sqrt(var) if var >= 0 else np.nan
+    return extract_val(r"\\bmean\\s*:\\s*([+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)"), extract_val(r"\\bstd\\s*error\\s*:\\s*([+-]?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)")
 
-def moorjani_jackknife_single(base_file_path, d_full, y_full, popt_full, min_dist=MIN_DIST, max_dist=MAX_DIST):
-    g_full = popt_full[1] * 100.0
-    chrom_files = get_chromosomal_jackknife_files(base_file_path)
-    snp_counts = load_snp_weights(base_file_path)
-    if not chrom_files: return np.nan
-    g_jack, w_jack = [], []
-    for c_file in chrom_files:
-        try:
-            chr_num = int(re.split(r"[:.]", c_file.name)[-1])
-            d_c, y_c = load_dates_file(c_file)
-            mask = (d_c >= min_dist) & (d_c <= max_dist)
-            d_sub, y_sub = d_c[mask], y_c[mask]
-            popt_sub, _ = curve_fit(single_exp, d_sub, y_sub, p0=popt_full, bounds=SINGLE_EXP_BOUNDS, maxfev=2000)
-            g_jack.append(popt_sub[1] * 100.0)
-            w_jack.append(float(snp_counts.get(chr_num, 1.0)))
-        except Exception:
-            continue
-    if len(g_jack) < MIN_VALID_JACKKNIFE_CHROMS: return np.nan
-    return dowtjack_se(g_full, g_jack, w_jack)
-
-def moorjani_jackknife_double(base_file_path, d_full, y_full, popt_full, min_dist=MIN_DIST, max_dist=MAX_DIST):
-    g1_full = min(popt_full[1], popt_full[3]) * 100.0
-    g2_full = max(popt_full[1], popt_full[3]) * 100.0
-    chrom_files = get_chromosomal_jackknife_files(base_file_path)
-    snp_counts = load_snp_weights(base_file_path)
-    if not chrom_files: return np.nan, np.nan
-    g1_jack, g2_jack, w_jack = [], [], []
-    for c_file in chrom_files:
-        try:
-            chr_num = int(re.split(r"[:.]", c_file.name)[-1])
-            d_c, y_c = load_dates_file(c_file)
-            mask = (d_c >= min_dist) & (d_c <= max_dist)
-            d_sub, y_sub = d_c[mask], y_c[mask]
-            popt_sub, _ = curve_fit(double_exp, d_sub, y_sub, p0=popt_full, bounds=DOUBLE_EXP_BOUNDS, maxfev=2000)
-            g1_sub, g2_sub = sorted([popt_sub[1] * 100.0, popt_sub[3] * 100.0])
-            g1_jack.append(g1_sub)
-            g2_jack.append(g2_sub)
-            w_jack.append(float(snp_counts.get(chr_num, 1.0)))
-        except Exception:
-            continue
-    if len(g1_jack) < MIN_VALID_JACKKNIFE_CHROMS: return np.nan, np.nan
-    return dowtjack_se(g1_full, g1_jack, w_jack), dowtjack_se(g2_full, g2_jack, w_jack)
-
-def trysinglefit(file_path, d, y, min_dist=MIN_DIST, max_dist=MAX_DIST):
+def trysinglefit(file_path, d, y):
     c_guess = np.min(y)
     A_guess = max(np.max(y) - c_guess, 1e-5)
     p0 = [A_guess, 0.05, c_guess]
@@ -659,35 +427,26 @@ def trysinglefit(file_path, d, y, min_dist=MIN_DIST, max_dist=MAX_DIST):
         popt, pcov = curve_fit(single_exp, d, y, p0=p0, bounds=SINGLE_EXP_BOUNDS, maxfev=10000)
         y_pred = single_exp(d, *popt)
         rss, r2, aic, bic, s_stat, s_p = compute_metrics(y, y_pred, num_params=3)
-        generations = popt[1] * 100.0
-        generations_se = moorjani_jackknife_single(file_path, d, y, popt, min_dist=min_dist, max_dist=max_dist)
         return {
-            "success": True, "params": popt, "A": popt[0], "lambda": popt[1], "c": popt[2],
-            "generations": generations, "generations_se": generations_se,
-            "rss": rss, "r2": r2, "aic": aic, "bic": bic,
-            "shapiro_stat": s_stat, "shapiro_p": s_p, "y_pred": y_pred
+            "success": True, "params": popt, "generations": popt[1] * 100.0,
+            "generations_se": np.nan, "aic": aic, "shapiro_p": s_p, "y_pred": y_pred
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
 
-def try100twofit(file_path, d, y, n_runs=N_RUNS, min_dist=MIN_DIST, max_dist=MAX_DIST):
-    best_result = None
-    min_rss = np.inf
+def try100twofit(file_path, d, y):
+    best_result, min_rss = None, np.inf
     c_base = np.min(y)
     A_base = max(np.max(y) - c_base, 1e-5)
-    for i in range(n_runs):
-        if i == 0:
-            p0 = [A_base * 0.6, 0.02, A_base * 0.4, 0.1, c_base]
-        else:
-            p0 = [
-                np.random.uniform(0.01, max(A_base * 2, 0.1)),
-                np.random.uniform(0.001, 0.5),
-                np.random.uniform(0.01, max(A_base * 2, 0.1)),
-                np.random.uniform(0.001, 0.5),
-                np.random.uniform(c_base - abs(c_base), c_base + abs(c_base) + 1e-5),
-            ]
+
+    for i in range(DEFAULT_N_RUNS):
+        p0 = [A_base * 0.6, 0.02, A_base * 0.4, 0.1, c_base] if i == 0 else [
+            np.random.uniform(0.01, max(A_base * 2, 0.1)), np.random.uniform(0.001, 0.5),
+            np.random.uniform(0.01, max(A_base * 2, 0.1)), np.random.uniform(0.001, 0.5),
+            np.random.uniform(c_base - abs(c_base), c_base + abs(c_base) + 1e-5)
+        ]
         try:
-            popt, pcov = curve_fit(double_exp, d, y, p0=p0, bounds=DOUBLE_EXP_BOUNDS, maxfev=5000)
+            popt, _ = curve_fit(double_exp, d, y, p0=p0, bounds=DOUBLE_EXP_BOUNDS, maxfev=5000)
             y_pred = double_exp(d, *popt)
             rss, r2, aic, bic, s_stat, s_p = compute_metrics(y, y_pred, num_params=5)
             if rss < min_rss:
@@ -697,21 +456,15 @@ def try100twofit(file_path, d, y, n_runs=N_RUNS, min_dist=MIN_DIST, max_dist=MAX
                 else:
                     A1, lam1, A2, lam2 = popt[0], popt[1], popt[2], popt[3]
                 best_result = {
-                    "popt": popt, "A1": A1, "lambda1": lam1, "gen1": lam1 * 100.0,
-                    "A2": A2, "lambda2": lam2, "gen2": lam2 * 100.0, "c": popt[4],
-                    "rss": rss, "r2": r2, "aic": aic, "bic": bic,
-                    "shapiro_stat": s_stat, "shapiro_p": s_p, "y_pred": y_pred
+                    "popt": popt, "gen1": lam1 * 100.0, "gen2": lam2 * 100.0,
+                    "aic": aic, "shapiro_p": s_p, "y_pred": y_pred
                 }
-        except Exception:
-            continue
-    if best_result is None:
-        return {"success": False, "error": "All optimization runs failed."}
+        except Exception: continue
 
-    gen1_se, gen2_se = moorjani_jackknife_double(file_path, d, y, best_result["popt"], min_dist=min_dist, max_dist=max_dist)
+    if best_result is None: return {"success": False}
     best_result["success"] = True
-    best_result["params"] = best_result["popt"]
-    best_result["gen1_se"] = gen1_se
-    best_result["gen2_se"] = gen2_se
+    best_result["gen1_se"] = np.nan
+    best_result["gen2_se"] = np.nan
     return best_result
 
 def is_valid_param(val, se):
@@ -721,227 +474,36 @@ def is_valid_param(val, se):
     if (val / se) < MIN_MEAN_TO_SE_RATIO: return False
     return True
 
-def determine_chosen_t1_t2_and_se(row):
-    s_p = row.get("Single_Shapiro_P", np.nan)
-    d_aic = row.get("Delta_AIC_1v2", np.nan)
-    t1, t2, t1_se, t2_se = np.nan, np.nan, np.nan, np.nan
-    if np.isnan(s_p): return t1, t2, t1_se, t2_se
+def execute_pipeline(folder_dir):
+    target_path = Path(folder_dir)
+    file_exts = ["*.fit", "*.txt", "*.dates", "*.dat", "*.csv"]
+    files = []
+    for ext in file_exts: files.extend(list(target_path.glob(ext)))
+    files = sorted(list(set(files)))
 
-    g1_single = row.get("Single_Gen_1", np.nan)
-    se1_single = row.get("Single_Gen_1_SE", np.nan)
-    valid_single = is_valid_param(g1_single, se1_single)
+    results = []
+    plots = []
 
-    use_double = (s_p < SHAPIRO_P_THRESHOLD) and (not np.isnan(d_aic) and d_aic > DELTA_AIC_THRESHOLD)
+    print(f"[Pyodide] Pyodide pipeline found {len(files)} target file(s) for fitting.")
 
-    if use_double:
-        d_g1 = row.get("Double_Gen_1", np.nan)
-        d_se1 = row.get("Double_Gen_1_SE", np.nan)
-        d_g2 = row.get("Double_Gen_2", np.nan)
-        d_se2 = row.get("Double_Gen_2_SE", np.nan)
-        valid_d1 = is_valid_param(d_g1, d_se1)
-        valid_d2 = is_valid_param(d_g2, d_se2)
-
-        if valid_d1 and valid_d2:
-            t1, t1_se, t2, t2_se = d_g1, d_se1, d_g2, d_se2
-        else:
-            if valid_single:
-                t1, t1_se = g1_single, se1_single
-    else:
-        if valid_single:
-            t1, t1_se = g1_single, se1_single
-
-    return t1, t2, t1_se, t2_se
-
-def plot_fit(d, y, single_res, double_res, chosen_t2, title, save_path):
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7), gridspec_kw={"height_ratios": [3, 1]}, sharex=True)
-    ax1.scatter(d, y, color="black", alpha=0.6, s=18, label="Observed Covariance")
-    d_smooth = np.linspace(np.min(d), np.max(d), 300)
-
-    if single_res.get("success"):
-        y_single_smooth = single_exp(d_smooth, *single_res["params"])
-        ax1.plot(d_smooth, y_single_smooth, "r--", linewidth=2,
-                 label=f"1-Exp: {single_res['generations']:.2f}±{single_res['generations_se']:.2f} gen (AIC: {single_res['aic']:.2f}, W-p: {single_res['shapiro_p']:.4f})")
-
-    if double_res.get("success"):
-        y_double_smooth = double_exp(d_smooth, *double_res["params"])
-        ax1.plot(d_smooth, y_double_smooth, "b-", linewidth=2,
-                 label=f"2-Exp: {double_res['gen1']:.2f}±{double_res['gen1_se']:.2f} & {double_res['gen2']:.2f}±{double_res['gen2_se']:.2f} gen (AIC: {double_res['aic']:.2f}, W-p: {double_res['shapiro_p']:.4f})")
-
-    ax1.set_ylabel("Ancestry Covariance / Correlation")
-    ax1.set_title(title, fontsize=12, fontweight="bold")
-    ax1.legend(loc="best", frameon=True)
-    ax1.grid(True, linestyle=":", alpha=0.5)
-
-    is_double_chosen = not np.isnan(chosen_t2)
-    tick_text = "✓ 2-Exp Chosen" if is_double_chosen else "✓ 1-Exp Chosen"
-    ax1.text(0.98, 0.95, tick_text, transform=ax1.transAxes, fontsize=11, fontweight="bold",
-             color="#006100", ha="right", va="top",
-             bbox=dict(boxstyle="round,pad=0.3", facecolor="#C6EFCE", edgecolor="#006100", alpha=0.9))
-
-    ax2.axhline(0, color="gray", linestyle="--", alpha=0.7)
-    if single_res.get("success"):
-        ax2.scatter(d, y - single_res["y_pred"], color="red", marker="o", s=14, alpha=0.6, label="1-Exp Residuals")
-    if double_res.get("success"):
-        ax2.scatter(d, y - double_res["y_pred"], color="blue", marker="s", s=14, alpha=0.6, label="2-Exp Residuals")
-
-    ax2.set_xlabel("Distance (cM)")
-    ax2.set_ylabel("Residuals")
-    ax2.legend(loc="best", frameon=True, fontsize=9)
-    ax2.grid(True, linestyle=":", alpha=0.5)
-
-    plt.tight_layout()
-    plt.savefig(save_path, dpi=200)
-    plt.close()
-
-def export_excel_bytes(df):
-    wb = openpyxl.Workbook()
-    ws = wb.active
-    ws.title = "Fit_Summary"
-
-    header_fill = PatternFill(start_color="1F4E79", end_color="1F4E79", fill_type="solid")
-    header_font = Font(name="Calibri", size=10, color="FFFFFF", bold=True)
-    green_fill = PatternFill(start_color="C6EFCE", end_color="C6EFCE", fill_type="solid")
-    green_font = Font(name="Calibri", size=10, color="006100", bold=True)
-    red_fill = PatternFill(start_color="FFC7CE", end_color="FFC7CE", fill_type="solid")
-    red_font = Font(name="Calibri", size=10, color="9C0006", bold=True)
-    yellow_fill = PatternFill(start_color="FFEB9C", end_color="FFEB9C", fill_type="solid")
-    yellow_font = Font(name="Calibri", size=10, color="9C6500", bold=True)
-    border_thin = Border(left=Side(style="thin", color="D9D9D9"), right=Side(style="thin", color="D9D9D9"),
-                         top=Side(style="thin", color="D9D9D9"), bottom=Side(style="thin", color="D9D9D9"))
-
-    row1_values = ["Folder", "N_Points", "DATES FIT", "", "MODIFIED DATES 1-EXP FIT", "", "", "",
-                   "MODIFIED DATES 2-EXP FIT", "", "", "", "", "", "Delta_AIC_1v2",
-                   "MODIFIED DATES FINAL OUTPUT CHOSEN", "", "", ""]
-    ws.append(row1_values)
-    row2_headers = ["", "", "GEN", "SE", "Single_Gen_1", "Single_Gen_1_SE", "Single_AIC", "Single_Shapiro_P",
-                    "Double_Gen_1", "Double_Gen_1_SE", "Double_Gen_2", "Double_Gen_2_SE", "Double_AIC", "Double_Shapiro_P",
-                    "", "Chosen_T1", "Chosen_T2", "Chosen_T1_SE", "Chosen_T2_SE"]
-    ws.append(row2_headers)
-
-    ws.row_dimensions[1].height = EXCEL_HEADER_HEIGHT
-    ws.row_dimensions[2].height = EXCEL_HEADER_HEIGHT
-
-    for r in (1, 2):
-        for c in range(1, len(row1_values) + 1):
-            cell = ws.cell(row=r, column=c)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-            cell.border = border_thin
-
-    ws.merge_cells("A1:A2")
-    ws.merge_cells("B1:B2")
-    ws.merge_cells("O1:O2")
-    ws.merge_cells("C1:D1")
-    ws.merge_cells("E1:H1")
-    ws.merge_cells("I1:N1")
-    ws.merge_cells("P1:S1")
-
-    col_names = list(df.columns)
-    shapiro_fmt = "0.0000"
-    default_fmt = "0.00"
-
-    for row_idx, row_data in enumerate(df.values, start=3):
-        ws.row_dimensions[row_idx].height = EXCEL_ROW_HEIGHT
-        for col_idx, val in enumerate(row_data, start=1):
-            col_name = col_names[col_idx - 1]
-            cell = ws.cell(row=row_idx, column=col_idx)
-            if isinstance(val, (float, np.floating)):
-                if np.isnan(val):
-                    cell.value = "-"
-                    cell.alignment = Alignment(horizontal="center", vertical="center")
-                elif "Shapiro_P" in col_name:
-                    cell.value = round(float(val), EXCEL_SHAPIRO_DECIMALS)
-                    cell.number_format = shapiro_fmt
-                    cell.alignment = Alignment(horizontal="right", vertical="center")
-                else:
-                    cell.value = round(float(val), EXCEL_DEFAULT_DECIMALS)
-                    cell.number_format = default_fmt
-                    cell.alignment = Alignment(horizontal="right", vertical="center")
-            elif isinstance(val, (int, np.integer)):
-                cell.value = int(val)
-                cell.alignment = Alignment(horizontal="right", vertical="center")
-            else:
-                cell.value = str(val) if val is not None else "-"
-                cell.alignment = Alignment(horizontal="left", vertical="center")
-            cell.border = border_thin
-
-            if "Shapiro_P" in col_name and isinstance(val, (float, np.floating)) and not np.isnan(val):
-                if val > SHAPIRO_P_THRESHOLD:
-                    cell.fill = green_fill
-                    cell.font = green_font
-                else:
-                    cell.fill = red_fill
-                    cell.font = red_font
-            if col_name == "Delta_AIC_1v2" and isinstance(val, (float, np.floating)) and not np.isnan(val):
-                if val >= DELTA_AIC_THRESHOLD:
-                    cell.fill = green_fill
-                    cell.font = green_font
-                elif val < 0.0:
-                    cell.fill = red_fill
-                    cell.font = red_font
-                else:
-                    cell.fill = yellow_fill
-                    cell.font = yellow_font
-
-    for col_idx in range(1, len(col_names) + 1):
-        col_letter = get_column_letter(col_idx)
-        header_text = str(ws.cell(row=2, column=col_idx).value or ws.cell(row=1, column=col_idx).value or "")
-        data_lengths = [len(str(ws.cell(row=r, column=col_idx).value or "")) for r in range(3, len(df) + 3)]
-        max_len = max([len(header_text)] + data_lengths, default=6)
-        ws.column_dimensions[col_letter].width = max(max_len + 3, 14)
-
-    temp_path = "/tmp/summary_fits.xlsx"
-    wb.save(temp_path)
-    with open(temp_path, "rb") as f:
-        b64 = base64.b64encode(f.read()).decode('utf-8')
-    return b64
-
-# Main scan and process function
-def process_data_directory(root_dir="/data"):
-    results_list = []
-    plot_images = {}
-    
-    # Traverse directories inside /data
-    all_files = []
-    for root, dirs, files_in_dir in os.walk(root_dir):
-        for f in files_in_dir:
-            all_files.append(Path(root) / f)
-
-    # Filter data files
-    data_files = []
-    for f in all_files:
-        for ext in ["*.fit", "*.txt", "*.dates", "*.dat", "*.csv"]:
-            if f.match(ext) and not f.name.startswith('.'):
-                data_files.append(f)
-                break
-    
-    data_files = sorted(list(set(data_files)))
-    print(f"Pyodide pipeline found {len(data_files)} target file(s) for fitting.")
-
-    for file_file in data_files:
-        file_name = file_file.name
-        folder_name = file_file.parent.name
+    for f_file in files:
         try:
-            d, y = load_dates_file(file_file)
-            mask = (d >= MIN_DIST) & (d <= MAX_DIST)
+            d, y = load_dates_file(f_file)
+            mask = (d >= DEFAULT_MIN_DIST) & (d <= DEFAULT_MAX_DIST)
             d_filt, y_filt = d[mask], y[mask]
+            if len(d_filt) < MIN_DATA_POINTS: continue
 
-            if len(d_filt) < MIN_DATA_POINTS:
-                print(f"Skipping {file_name}: insufficient points ({len(d_filt)}) in range.")
-                continue
-
-            res1 = trysinglefit(file_file, d_filt, y_filt, min_dist=MIN_DIST, max_dist=MAX_DIST)
-            res2 = try100twofit(file_file, d_filt, y_filt, n_runs=N_RUNS, min_dist=MIN_DIST, max_dist=MAX_DIST)
+            res1 = trysinglefit(f_file, d_filt, y_filt)
+            res2 = try100twofit(f_file, d_filt, y_filt)
 
             delta_aic = (res1.get("aic", np.nan) - res2.get("aic", np.nan)) if (res1.get("success") and res2.get("success")) else np.nan
-            jout_gen, jout_se = parse_jout_file(file_file.parent, file_file.stem)
+            jout_gen, jout_se = parse_jout_file(target_path, f_file.stem)
 
-            row_combined = {
-                "Folder": f"{folder_name}/{file_file.stem}",
-                "N_Points": len(d_filt),
-                "GEN": jout_gen,
-                "SE": jout_se,
+            row = {
+                "Folder": target_path.name,
+                "File": f_file.name,
+                "N_Points": int(len(d_filt)),
+                "GEN": jout_gen, "SE": jout_se,
                 "Single_Gen_1": res1.get("generations", np.nan),
                 "Single_Gen_1_SE": res1.get("generations_se", np.nan),
                 "Single_AIC": res1.get("aic", np.nan),
@@ -955,193 +517,161 @@ def process_data_directory(root_dir="/data"):
                 "Delta_AIC_1v2": delta_aic,
             }
 
-            chosen_t1, chosen_t2, chosen_t1_se, chosen_t2_se = determine_chosen_t1_t2_and_se(row_combined)
-            row_combined["Chosen_T1"] = chosen_t1
-            row_combined["Chosen_T2"] = chosen_t2
-            row_combined["Chosen_T1_SE"] = chosen_t1_se
-            row_combined["Chosen_T2_SE"] = chosen_t2_se
+            # Decision Logic
+            s_p = row["Single_Shapiro_P"]
+            d_aic = row["Delta_AIC_1v2"]
+            use_double = (not np.isnan(s_p) and s_p < SHAPIRO_P_THRESHOLD) and (not np.isnan(d_aic) and d_aic > DELTA_AIC_THRESHOLD)
 
-            # Render plot
-            plot_path = f"/tmp/{file_file.stem}_fit.png"
-            plot_fit(d_filt, y_filt, res1, res2, chosen_t2, title=f"{folder_name} / {file_file.stem}", save_path=plot_path)
+            row["Chosen_T1"] = row["Double_Gen_1"] if use_double else row["Single_Gen_1"]
+            row["Chosen_T2"] = row["Double_Gen_2"] if use_double else np.nan
 
-            with open(plot_path, "rb") as pf:
-                plot_b64 = base64.b64encode(pf.read()).decode('utf-8')
-            plot_images[file_file.stem] = plot_b64
+            results.append(row)
 
-            results_list.append(row_combined)
-            print(f"Processed: {file_name}")
+            # Render Matplotlib Plot to Base64 Image
+            fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6, 5), gridspec_kw={'height_ratios': [3, 1]}, sharex=True)
+            ax1.scatter(d_filt, y_filt, color='black', alpha=0.6, s=14, label='Observed')
+            d_smooth = np.linspace(np.min(d_filt), np.max(d_filt), 200)
+
+            if res1.get("success"):
+                ax1.plot(d_smooth, single_exp(d_smooth, *res1["params"]), 'r--', label=f"1-Exp: {res1['generations']:.2f} gen")
+            if res2.get("success"):
+                ax1.plot(d_smooth, double_exp(d_smooth, *res2["popt"]), 'b-', label=f"2-Exp: {res2['gen1']:.2f} & {res2['gen2']:.2f} gen")
+
+            ax1.set_ylabel("Ancestry Covariance")
+            ax1.set_title(f_file.stem, fontsize=10, fontweight='bold')
+            ax1.legend(loc='best', fontsize=8)
+            ax1.grid(True, linestyle=':', alpha=0.5)
+
+            tick_text = "✓ 2-Exp Chosen" if use_double else "✓ 1-Exp Chosen"
+            ax1.text(0.95, 0.92, tick_text, transform=ax1.transAxes, fontsize=9, fontweight='bold',
+                     color='#006100', ha='right', va='top', bbox=dict(boxstyle='round,pad=0.3', facecolor='#C6EFCE', edgecolor='#006100'))
+
+            ax2.axhline(0, color='gray', linestyle='--', alpha=0.7)
+            if res1.get("success"): ax2.scatter(d_filt, y_filt - res1["y_pred"], color='red', s=10, alpha=0.5)
+            if res2.get("success"): ax2.scatter(d_filt, y_filt - res2["y_pred"], color='blue', s=10, alpha=0.5)
+            ax2.set_xlabel("Distance (cM)")
+            ax2.set_ylabel("Residuals")
+            ax2.grid(True, linestyle=':', alpha=0.5)
+
+            plt.tight_layout()
+            buf = io.BytesIO()
+            plt.savefig(buf, format='png', dpi=150)
+            plt.close()
+            buf.seek(0)
+            img_b64 = base64.b64encode(buf.read()).decode('utf-8')
+            plots.append({"stem": f_file.stem, "image": img_b64})
+
+            print(f"[Pyodide] Processed: {f_file.name}")
 
         except Exception as e:
-            print(f"Error processing {file_name}: {e}")
+            print(f"[Pyodide] Error processing {f_file.name}: {e}")
 
-    summary_df = pd.DataFrame(results_list)
-    summary_b64 = export_excel_bytes(summary_df) if not summary_df.empty else ""
+    # Generate Excel Binary Base64 String
+    excel_b64 = ""
+    if results:
+        df_summary = pd.DataFrame(results)
+        excel_buf = io.BytesIO()
+        df_summary.to_excel(excel_buf, index=False, engine='openpyxl')
+        excel_buf.seek(0)
+        excel_b64 = base64.b64encode(excel_buf.read()).decode('utf-8')
 
-    return {
-        "results": results_list,
-        "summary_excel_b64": summary_b64,
-        "plots": plot_images
-    }
+    out_data = {"results": results, "plots": plots, "excel_b64": excel_b64}
+    return json.dumps(out_data, cls=NpEncoder)
 
-output_dict = process_data_directory()
+json.dumps(execute_pipeline("${targetDir}"))
 `;
 
-        // Redirect Python stdout to JavaScript logger
-        pyodide.setStdout({
-          batched: (str) => log(`[Pyodide] ${str}`, 'info')
+                appendLog('Executing Python DATESFit model optimization code...');
+                
+                // Redirect standard print output from Python to Log terminal
+                pyodide.setStdout({ batched: (msg) => appendLog(msg, 'pyodide') });
+
+                const rawJsonResult = await pyodide.runPythonAsync(pythonCode);
+                executionResults = JSON.parse(rawJsonResult);
+
+                appendLog(`Fits successfully computed for ${executionResults.results.length} files!`, 'success');
+
+                // Render Summary Table & Plot Cards
+                renderResultsUI(executionResults);
+
+            } catch (err) {
+                appendLog(`Error executing Python code: ${err.message}`, 'error');
+            } finally {
+                runBtn.disabled = false;
+                runBtn.querySelector('span').textContent = 'Run DATESFit Pipeline';
+            }
         });
 
-        log('Executing Python DATESFit model optimization code...', 'system');
-        const pyResult = await pyodide.runPythonAsync(pythonScript);
-        
-        const resObject = pyResult.toJs({ dict_converter: Object.fromEntries });
+        // Render Results UI Dashboard
+        function renderResultsUI(data) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const summaryTableBody = document.getElementById('summaryTableBody');
+            const plotsGrid = document.getElementById('plotsGrid');
 
-        log('DATESFit execution complete! Rendering interactive dashboard results...', 'success');
+            summaryTableBody.innerHTML = '';
+            plotsGrid.innerHTML = '';
 
-        renderResultsDashboard(resObject);
+            // Table Rows
+            data.results.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-800/50 transition-colors border-b border-slate-800/60';
+                
+                const fmt = (v, dec=2) => (v === null || v === undefined || isNaN(v)) ? '-' : Number(v).toFixed(dec);
 
-      } catch (err) {
-        log(`Error executing Python code: ${err.message}`, 'error');
-        console.error(err);
-      } finally {
-        runBtn.disabled = false;
-        runBtn.innerHTML = `<i class="fa-solid fa-play"></i> Run DATESFit Pipeline`;
-      }
-    });
+                tr.innerHTML = `
+                    <td class="p-3 border-r border-slate-800 font-medium text-slate-200">${row.File}</td>
+                    <td class="p-3 border-r border-slate-800">${row.N_Points}</td>
+                    <td class="p-3 border-r border-slate-800 text-cyan-400 font-semibold">${fmt(row.GEN)}</td>
+                    <td class="p-3 border-r border-slate-800 text-cyan-400">${fmt(row.SE)}</td>
+                    <td class="p-3 border-r border-slate-800">${fmt(row.Single_Gen_1)}</td>
+                    <td class="p-3 border-r border-slate-800">${fmt(row.Single_Gen_1_SE)}</td>
+                    <td class="p-3 border-r border-slate-800 ${row.Single_Shapiro_P > 0.001 ? 'text-emerald-400' : 'text-red-400'}">${fmt(row.Single_Shapiro_P, 4)}</td>
+                    <td class="p-3 border-r border-slate-800">${fmt(row.Double_Gen_1)}</td>
+                    <td class="p-3 border-r border-slate-800">${fmt(row.Double_Gen_2)}</td>
+                    <td class="p-3 border-r border-slate-800 ${row.Delta_AIC_1v2 >= 6.0 ? 'text-emerald-400 font-bold' : 'text-amber-400'}">${fmt(row.Delta_AIC_1v2)}</td>
+                    <td class="p-3 border-r border-slate-800 text-emerald-400 font-bold">${fmt(row.Chosen_T1)}</td>
+                    <td class="p-3 text-emerald-400 font-bold">${fmt(row.Chosen_T2)}</td>
+                `;
+                summaryTableBody.appendChild(tr);
+            });
 
-    // Render Analysis Results Dashboard
-    function renderResultsDashboard(data) {
-      const resultsSection = document.getElementById('results-section');
-      const tableBody = document.getElementById('summary-table-body');
-      const plotsGallery = document.getElementById('plots-gallery');
-      const downloadSummaryBtn = document.getElementById('download-summary-excel-btn');
+            // Plot Cards
+            data.plots.forEach(plot => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950 border border-slate-800 rounded-xl overflow-hidden p-3 shadow-lg';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2 px-1">
+                        <span class="text-xs font-mono font-bold text-slate-300">${plot.stem}</span>
+                        <a href="data:image/png;base64,${plot.image}" download="${plot.stem}_fit.png" class="text-xs text-cyan-400 hover:text-cyan-300">Save PNG</a>
+                    </div>
+                    <img src="data:image/png;base64,${plot.image}" alt="${plot.stem} Fit" class="w-full h-auto rounded-lg bg-white">
+                `;
+                plotsGrid.appendChild(card);
+            });
 
-      resultsSection.classList.remove('hidden');
-      tableBody.innerHTML = '';
-      plotsGallery.innerHTML = '';
+            // Setup Excel Download Button
+            document.getElementById('downloadExcelBtn').onclick = () => {
+                if (!data.excel_b64) return;
+                const byteCharacters = atob(data.excel_b64);
+                const byteNumbers = new Array(byteCharacters.length);
+                for (let i = 0; i < byteCharacters.length; i++) {
+                    byteNumbers[i] = byteCharacters.charCodeAt(i);
+                }
+                const byteArray = new Uint8Array(byteNumbers);
+                const blob = new Blob([byteArray], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'combined_summary_fits.xlsx';
+                link.click();
+            };
 
-      summaryExcelBase64 = data.summary_excel_b64;
-
-      if (summaryExcelBase64) {
-        downloadSummaryBtn.onclick = () => {
-          downloadBase64File(summaryExcelBase64, 'combined_summary_fits.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        };
-      }
-
-      const resultsList = data.results || [];
-      if (resultsList.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="19" class="p-4 text-center text-rose-400">No compatible DATES dataset could be parsed or fit. Please check your data files.</td></tr>`;
-        return;
-      }
-
-      // Format helper
-      const fmt = (val, dec = 2) => (val === null || val === undefined || isNaN(val)) ? '-' : Number(val).toFixed(dec);
-
-      resultsList.forEach(row => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-800/40 transition-colors border-b border-slate-800/50';
-
-        // Shapiro & Delta AIC Conditional Formatting Colors
-        const singleShapiroP = row.Single_Shapiro_P;
-        let singleShapiroClass = 'text-slate-300';
-        if (!isNaN(singleShapiroP)) {
-          singleShapiroClass = singleShapiroP > 0.001 ? 'text-emerald-400 font-semibold bg-emerald-500/10' : 'text-rose-400 font-semibold bg-rose-500/10';
+            resultsContainer.classList.remove('hidden');
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
         }
 
-        const doubleShapiroP = row.Double_Shapiro_P;
-        let doubleShapiroClass = 'text-slate-300';
-        if (!isNaN(doubleShapiroP)) {
-          doubleShapiroClass = doubleShapiroP > 0.001 ? 'text-emerald-400 font-semibold bg-emerald-500/10' : 'text-rose-400 font-semibold bg-rose-500/10';
-        }
-
-        const deltaAic = row.Delta_AIC_1v2;
-        let deltaAicClass = 'text-slate-300';
-        if (!isNaN(deltaAic)) {
-          if (deltaAic >= 6.0) deltaAicClass = 'text-emerald-400 font-semibold bg-emerald-500/10';
-          else if (deltaAic < 0.0) deltaAicClass = 'text-rose-400 font-semibold bg-rose-500/10';
-          else deltaAicClass = 'text-amber-400 font-semibold bg-amber-500/10';
-        }
-
-        tr.innerHTML = `
-          <td class="p-2 border-r border-slate-800 font-medium text-slate-200">${row.Folder || '-'}</td>
-          <td class="p-2 border-r border-slate-800 text-center">${row.N_Points}</td>
-          <!-- DATES -->
-          <td class="p-2 border-r border-slate-800 text-right text-slate-400">${fmt(row.GEN)}</td>
-          <td class="p-2 border-r border-slate-800 text-right text-slate-400">${fmt(row.SE)}</td>
-          <!-- 1-EXP -->
-          <td class="p-2 border-r border-slate-800 text-right">${fmt(row.Single_Gen_1)}</td>
-          <td class="p-2 border-r border-slate-800 text-right text-slate-400">${fmt(row.Single_Gen_1_SE)}</td>
-          <td class="p-2 border-r border-slate-800 text-right text-slate-400">${fmt(row.Single_AIC)}</td>
-          <td class="p-2 border-r border-slate-800 text-right ${singleShapiroClass}">${fmt(row.Single_Shapiro_P, 4)}</td>
-          <!-- 2-EXP -->
-          <td class="p-2 border-r border-slate-800 text-right">${fmt(row.Double_Gen_1)}</td>
-          <td class="p-2 border-r border-slate-800 text-right text-slate-400">${fmt(row.Double_Gen_1_SE)}</td>
-          <td class="p-2 border-r border-slate-800 text-right">${fmt(row.Double_Gen_2)}</td>
-          <td class="p-2 border-r border-slate-800 text-right text-slate-400">${fmt(row.Double_Gen_2_SE)}</td>
-          <td class="p-2 border-r border-slate-800 text-right text-slate-400">${fmt(row.Double_AIC)}</td>
-          <td class="p-2 border-r border-slate-800 text-right ${doubleShapiroClass}">${fmt(row.Double_Shapiro_P, 4)}</td>
-          <!-- ΔAIC -->
-          <td class="p-2 border-r border-slate-800 text-right ${deltaAicClass}">${fmt(row.Delta_AIC_1v2)}</td>
-          <!-- Chosen -->
-          <td class="p-2 border-r border-slate-800 text-right font-bold text-emerald-400 bg-emerald-950/20">${fmt(row.Chosen_T1)}</td>
-          <td class="p-2 border-r border-slate-800 text-right text-emerald-400/80 bg-emerald-950/20">${fmt(row.Chosen_T1_SE)}</td>
-          <td class="p-2 border-r border-slate-800 text-right font-bold text-sky-400 bg-sky-950/20">${fmt(row.Chosen_T2)}</td>
-          <td class="p-2 text-right text-sky-400/80 bg-sky-950/20">${fmt(row.Chosen_T2_SE)}</td>
-        `;
-        tableBody.appendChild(tr);
-      });
-
-      // Populate Plots Gallery
-      const plotsMap = data.plots || {};
-      Object.keys(plotsMap).forEach(stem => {
-        const b64 = plotsMap[stem];
-        const card = document.createElement('div');
-        card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2 shadow-lg';
-        card.innerHTML = `
-          <div class="flex items-center justify-between">
-            <span class="font-mono text-xs text-slate-300 font-semibold flex items-center gap-1.5">
-              <i class="fa-regular fa-image text-sky-400"></i> ${stem}_fit.png
-            </span>
-            <button onclick="downloadBase64File('${b64}', '${stem}_fit.png', 'image/png')" class="text-xs text-sky-400 hover:text-sky-300 transition-colors flex items-center gap-1">
-              <i class="fa-solid fa-download"></i> Save PNG
-            </button>
-          </div>
-          <img src="data:image/png;base64,${b64}" alt="${stem} fit plot" class="w-full h-auto rounded-lg border border-slate-900 object-contain">
-        `;
-        plotsGallery.appendChild(card);
-      });
-
-      resultsSection.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // Binary Download Helper
-    function downloadBase64File(b64Data, filename, contentType) {
-      const sliceSize = 512;
-      const byteCharacters = atob(b64Data);
-      const byteArrays = [];
-      for (let offset = 0; offset < byteCharacters.length; offset += sliceSize) {
-        const slice = byteCharacters.slice(offset, offset + sliceSize);
-        const byteNumbers = new Array(slice.length);
-        for (let i = 0; i < slice.length; i++) {
-          byteNumbers[i] = slice.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        byteArrays.push(byteArray);
-      }
-      const blob = new Blob(byteArrays, { type: contentType });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-
-    // Window Load Event
-    window.addEventListener('load', () => {
-      initPyodideEngine();
-    });
-  </script>
+        // Start Engine On Window Load
+        window.addEventListener('load', initPyodideEngine);
+    </script>
 </body>
 </html>

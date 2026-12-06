@@ -328,8 +328,12 @@
           indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
         });
 
-        log('Pyodide loaded. Installing Python core packages (numpy, scipy, pandas, matplotlib, openpyxl)...', 'system');
-        await pyodide.loadPackage(['numpy', 'scipy', 'pandas', 'matplotlib', 'openpyxl']);
+        log('Pyodide loaded. Installing Python core packages (numpy, scipy, pandas, matplotlib, micropip)...', 'system');
+        await pyodide.loadPackage(['numpy', 'scipy', 'pandas', 'matplotlib', 'micropip']);
+        
+        log('Installing openpyxl package via micropip...', 'system');
+        const micropip = pyodide.pyimport('micropip');
+        await micropip.install('openpyxl');
         
         log('All Python packages successfully installed into Pyodide virtual env!', 'success');
 

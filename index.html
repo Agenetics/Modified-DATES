@@ -321,7 +321,7 @@
             runBtn.querySelector('span').textContent = 'Processing Fits...';
 
             try {
-                appendLog('Mounting selected files into virtual filesystem. Ignore 'Page Unresponsive' popup if any, or press 'Wait'.');
+                appendLog('Mounting selected files into virtual filesystem. Ignore "Page Unresponsive" popup if any, or press "Wait".');
 
                 pyodide.FS.mkdirTree('/data');
                 const folderName = selectedFiles[0].webkitRelativePath.split('/')[0];

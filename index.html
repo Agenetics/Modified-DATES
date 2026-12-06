@@ -1,4 +1,4 @@
-<!-- Build #2026.12.07.07 - Web Modified-DATES Client-Side Pipeline (Matched Excel & HTML Table Schema) -->
+<!-- Build #2026.12.07.08 - Web Modified-DATES Client-Side Pipeline (Ignore All TXT Files) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -284,18 +284,17 @@
             selectedFiles.forEach(file => {
                 const nameLower = file.name.toLowerCase();
 
-                if (KNOWN_NON_DATA_FILES.includes(nameLower)) {
+                if (nameLower.endsWith('.txt') || KNOWN_NON_DATA_FILES.includes(nameLower)) {
                     ignoredFiles++;
                     return;
                 }
 
                 const isDataExt = VALID_DATA_EXTENSIONS.some(ext => nameLower.endsWith(ext));
-                const isTxtData = nameLower.endsWith('.txt') && !KNOWN_NON_DATA_FILES.includes(nameLower);
-
+                
                 // Direct check for trailing digits 1-22 at end of filename
                 const isJackknifeName = /\d+$/.test(nameLower) || nameLower.endsWith('.jout') || nameLower.endsWith('.map') || nameLower.endsWith('.snp') || nameLower.endsWith('.bim');
 
-                if ((isDataExt || isTxtData) && !isJackknifeName) {
+                if (isDataExt && !isJackknifeName) {
                     datesFiles.push(file);
                 } else if (isJackknifeName) {
                     jackknifeFiles.push(file);
@@ -331,7 +330,7 @@
 
                 for (const file of selectedFiles) {
                     const nameLower = file.name.toLowerCase();
-                    if (KNOWN_NON_DATA_FILES.includes(nameLower)) continue;
+                    if (nameLower.endsWith('.txt') || KNOWN_NON_DATA_FILES.includes(nameLower)) continue;
 
                     const arrayBuffer = await file.arrayBuffer();
                     const uint8Array = new Uint8Array(arrayBuffer);
@@ -429,8 +428,8 @@ def compute_metrics(y_true, y_pred, num_params):
     return rss, r2, aic, bic, shapiro_stat, shapiro_p
 
 def load_dates_file(file_path):
-    if file_path.stem.lower() in IGNORED_STEMS:
-        raise ValueError("Skipping documentation file " + file_path.name)
+    if file_path.suffix.lower() == '.txt' or file_path.stem.lower() in IGNORED_STEMS:
+        raise ValueError("Skipping text/documentation file " + file_path.name)
         
     try:
         df = pd.read_csv(file_path, sep=r'\\s+', comment='#', header=None, on_bad_lines='skip')
@@ -474,7 +473,7 @@ def get_chromosomal_jackknife_files(base_file_path):
 
     for f in all_files:
         fname_lower = f.name.lower()
-        if fname_lower == base_path.name.lower():
+        if fname_lower == base_path.name.lower() or fname_lower.endswith('.txt'):
             continue
         if not fname_lower.startswith(base_prefix):
             continue
@@ -648,7 +647,7 @@ def execute_pipeline(folder_dir):
     valid_files = []
     for f in sorted(list(set(files))):
         fname_lower = f.name.lower()
-        if fname_lower in IGNORED_STEMS or fname_lower.endswith('.jout'):
+        if fname_lower.endswith('.txt') or fname_lower in IGNORED_STEMS or fname_lower.endswith('.jout'):
             continue
         if re.search(r'(\\d+)$', fname_lower):
             continue
@@ -744,7 +743,7 @@ def execute_pipeline(folder_dir):
             ax1.grid(True, linestyle=':', alpha=0.5)
 
             tick_text = "✓ 2-Exp Chosen" if use_double else "✓ 1-Exp Chosen"
-            ax1.text(0.12, 0.95, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
+            ax1.text(0.04, 0.95, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
                      color='#006100', ha='left', va='top', bbox=dict(boxstyle='round,pad=0.15', facecolor='#C6EFCE', edgecolor='#006100'))
 
             ax2.axhline(0, color='gray', linestyle='--', alpha=0.7)

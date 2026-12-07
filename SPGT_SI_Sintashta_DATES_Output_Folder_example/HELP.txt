@@ -7,3 +7,9 @@ All the other files in this folder are from the original DATESv4010 output.
 This program merely uses the DATES output and improves the fit it possible, and gives 2 admixture dates if it so detects.
 
 In the xlsx output file, the main outputs are the last 4 columns.. Chosen T1 (in generations ago) +- SE, Chosen T2 +-SE. 
+
+In the DATES result, the answer is the .jout file. Modified dates does the fitting using the data in .fit file like DATES does. 
+
+The standard error calculation is done based on jackknife method (leave one chromosome out one by one). Those files end with out:1, out:2, to 23. 
+
+these 3 file types - .jout, .fit and out:1-23 are the ones used by Modified_dates others are not used.

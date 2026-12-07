@@ -1,4 +1,4 @@
-<!-- Build #2026.12.07.08 - Web Modified-DATES Client-Side Pipeline (Ignore All TXT Files) -->
+<!-- Build #2026.12.07.10 - Web Modified-DATES Client-Side Pipeline (Fixed Python endswith Syntax) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -67,6 +67,12 @@
                         </div>
                         <p class="text-sm font-medium text-slate-300 group-hover:text-cyan-300">Click to choose folder or drag & drop directory here</p>
                         <p id="folderNameDisplay" class="text-xs text-slate-500 mt-1">No folder selected</p>
+                        
+                        <!-- Direct Sample Download Link -->
+                        <a href="https://github.com/Agenetics/Modified-DATES/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="mt-3 text-xs font-medium text-cyan-400 hover:text-cyan-300 hover:underline flex items-center gap-1.5 z-10">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Click to download sample DATES output folder</span>
+                        </a>
                     </label>
                 </div>
 

@@ -1,4 +1,4 @@
-<!-- Build #2026.12.07.10 - Web Modified-DATES Client-Side Pipeline (Fixed Python endswith Syntax) -->
+<!-- Build #2026.12.07.10 - Web Modified-DATES Client-Side Pipeline (Fixed Python endswith Syntax & Model Selection Plot Badge) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -696,6 +696,9 @@ def execute_pipeline(folder_dir):
             elif valid_single:
                 t1 = res1.get("generations")
                 t1_se = res1.get("generations_se")
+
+            # Update flag to reflect final model choice after parameter validation
+            use_double = not np.isnan(t2)
 
             # Structured exactly matching HTML table columns
             row = {

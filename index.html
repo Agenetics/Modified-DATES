@@ -1,4 +1,4 @@
-<!-- Build #2026.12.07.10 - Web Modified-DATES Client-Side Pipeline (Fixed Python endswith Syntax & Model Selection Plot Badge) -->
+<!-- Build #2026.12.07.11 - Web Modified-DATES Client-Side Pipeline (Configurable Shapiro-Wilk P-Value Cutoff) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -117,6 +117,10 @@
                         <div>
                             <label class="block text-xs font-medium text-slate-400 mb-1">Multi-start Runs (2-Exp):</label>
                             <input type="number" id="paramNRuns" value="100" step="10" min="10" max="500" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Shapiro-Wilk P-Value Cutoff:</label>
+                            <input type="number" id="paramShapiroP" value="0.001" step="0.001" min="0" max="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
                         </div>
                         <div class="flex items-center justify-between pt-2">
                             <label class="text-xs text-slate-300">Export Point Debug Excel:</label>
@@ -352,9 +356,12 @@
 
                 appendLog('Files mounted successfully. Injecting Modified-DATES Python Core Engine...');
 
-                const minDistVal = parseFloat(document.getElementById('paramMinDist').value) || 0.45;
+                const rawMinDist = parseFloat(document.getElementById('paramMinDist').value);
+                const minDistVal = Number.isFinite(rawMinDist) ? rawMinDist : 0.45;
                 const maxDistVal = parseFloat(document.getElementById('paramMaxDist').value) || 100.0;
                 const nRunsVal = parseInt(document.getElementById('paramNRuns').value) || 100;
+                const rawShapiroP = parseFloat(document.getElementById('paramShapiroP').value);
+                const shapiroPVal = Number.isFinite(rawShapiroP) ? rawShapiroP : 0.001;
 
                 const pythonCode = `
 import os
@@ -383,7 +390,7 @@ DEFAULT_N_RUNS = ${nRunsVal}
 SINGLE_EXP_BOUNDS = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
 DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
 MIN_VALID_JACKKNIFE_CHROMS = 3
-SHAPIRO_P_THRESHOLD = 0.001
+SHAPIRO_P_THRESHOLD = ${shapiroPVal}
 DELTA_AIC_THRESHOLD = 6.0
 MIN_MEAN_TO_SE_RATIO = 2.0
 MIN_VALID_PARAM_VALUE = 0.01
@@ -784,7 +791,12 @@ def execute_pipeline(folder_dir):
         excel_b64 = base64.b64encode(excel_buf.read()).decode('utf-8')
 
     clean_results = [{k: clean_val(v) for k, v in row.items()} for row in results]
-    out_data = {"results": clean_results, "plots": plots, "excel_b64": excel_b64}
+    out_data = {
+        "results": clean_results,
+        "plots": plots,
+        "excel_b64": excel_b64,
+        "shapiro_p_threshold": SHAPIRO_P_THRESHOLD,
+    }
     
     global global_result_json
     global_result_json = json.dumps(out_data, allow_nan=False)
@@ -825,6 +837,8 @@ execute_pipeline("${targetDir}")
 
             if (!data || !data.results || !data.results.length) return;
 
+            const pCutoff = (data.shapiro_p_threshold !== undefined && data.shapiro_p_threshold !== null) ? data.shapiro_p_threshold : 0.001;
+
             data.results.forEach(row => {
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-800/50 transition-colors border-b border-slate-800/60';
@@ -838,7 +852,7 @@ execute_pipeline("${targetDir}")
                     <td class="p-3 border-r border-slate-800 text-cyan-400 text-right">${fmt(row["DATES SE"])}</td>
                     <td class="p-3 border-r border-slate-800 text-right">${fmt(row["1-EXP GEN1"])}</td>
                     <td class="p-3 border-r border-slate-800 text-right font-semibold text-emerald-400">${fmt(row["1-EXP SE"])}</td>
-                    <td class="p-3 border-r border-slate-800 text-right ${row["1-EXP SHAPIRO P"] > 0.001 ? 'text-emerald-400' : 'text-red-400'}">${fmt(row["1-EXP SHAPIRO P"], 4)}</td>
+                    <td class="p-3 border-r border-slate-800 text-right ${row["1-EXP SHAPIRO P"] > pCutoff ? 'text-emerald-400' : 'text-red-400'}">${fmt(row["1-EXP SHAPIRO P"], 4)}</td>
                     <td class="p-3 border-r border-slate-800 text-right">${fmt(row["2-EXP GEN1"])}</td>
                     <td class="p-3 border-r border-slate-800 text-right text-emerald-400">${fmt(row["2-EXP SE1"])}</td>
                     <td class="p-3 border-r border-slate-800 text-right">${fmt(row["2-EXP GEN2"])}</td>

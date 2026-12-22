@@ -392,6 +392,7 @@ DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.
 MIN_VALID_JACKKNIFE_CHROMS = 3
 SHAPIRO_P_THRESHOLD = ${shapiroPVal}
 DELTA_AIC_THRESHOLD = 6.0
+DELTA_AIC_OVERRIDE_THRESHOLD = 20.0
 MIN_MEAN_TO_SE_RATIO = 2.0
 MIN_VALID_PARAM_VALUE = 0.01
 MIN_VALID_SE_VALUE = 0.01
@@ -687,7 +688,7 @@ def execute_pipeline(folder_dir):
             s_p = res1.get("shapiro_p", np.nan)
             d_aic = delta_aic
             valid_single = is_valid_param(res1.get("generations"), res1.get("generations_se"))
-            use_double = (not np.isnan(d_aic) and d_aic > 50.0) or ((not np.isnan(s_p) and s_p < SHAPIRO_P_THRESHOLD) and (not np.isnan(d_aic) and d_aic > DELTA_AIC_THRESHOLD))
+            use_double = (not np.isnan(d_aic) and d_aic > DELTA_AIC_OVERRIDE_THRESHOLD) or ((not np.isnan(s_p) and s_p < SHAPIRO_P_THRESHOLD) and (not np.isnan(d_aic) and d_aic > DELTA_AIC_THRESHOLD))
 
             t1, t2 = np.nan, np.nan
             t1_se, t2_se = np.nan, np.nan

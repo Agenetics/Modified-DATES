@@ -6,7 +6,7 @@ An automated analysis pipeline for fitting single- and double-exponential decay 
 
 ## Key Features
 
-- **Centralized Parameter Configuration:** All path defaults, distance cutoffs, optimization bounds, model-selection thresholds, and Excel formatting constants are centralized at the top of `dates_modified_fit_v1.1.py` for easy auditing and tuning.
+- **Centralized Parameter Configuration:** All path defaults, distance cutoffs, optimization bounds, model-selection thresholds, and Excel formatting constants are centralized at the top of `dates_modified_fit.py` for easy auditing and tuning.
 - **Automated Model Selection & DATES Fallback:** Evaluates $\Delta\text{AIC}$ ($\text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$) against a configurable threshold (default `6.0`) to choose between 2-exponential, 1-exponential, and DATES (`.jout`/`.out`/`.log`) fallback estimates.
   - **Strict 2-Exp Validation:** Selects the 2-exponential model only if $\Delta\text{AIC} > \text{threshold}$ **and both** $T_1$ and $T_2$ pass validation ($T \ge 0.01$, $\text{SE} \ge 0.01$, and $Z = \text{mean} / \text{SE} \ge 2.0$). If either component fails, the 2-exponential model is rejected completely.
   - **1-Exp & DATES Fallback:** If 2-Exp is not selected or fails validation, the pipeline falls back to 1-Exp (if valid), and finally to the original DATES estimate parsed from matching `.jout`, `.out`, or `.log` files in the directory.
@@ -66,7 +66,7 @@ $$\text{Valid} \iff T \ge 0.01,\quad \text{SE} \ge 0.01,\quad \text{and}\quad Z 
 Run on a single directory containing DATES `.fit` output files and chromosomal jackknife files:
 
 ```bash
-python dates_modified_fit_v1.1.py --path "/path/to/dates_output_folder"
+python dates_modified_fit.py --path "/path/to/dates_output_folder"
 ```
 
 *Note: DATES should be run with `JACKKNIFE: YES` in the parameter file. Chromosomal jackknife files sharing the sample prefix and ending in digits `1–22` are required to compute standard errors.*
@@ -84,14 +84,14 @@ Create a plain text file (e.g., `folder_list.txt`) listing directory paths (one 
 Execute batch processing:
 
 ```bash
-python dates_modified_fit_v1.1.py --dir_list folder_list.txt
+python dates_modified_fit.py --dir_list folder_list.txt
 ```
 
 ### 3. Path Sanitization & Windows / WSL Usage
 You can copy-paste raw paths directly from Windows File Explorer or WSL, including paths containing quotes or backslashes:
 
 ```bash
-python dates_modified_fit_v1.1.py --path "'\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta'"
+python dates_modified_fit.py --path "'\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta'"
 ```
 
 ### 4. Tuning Distance Range & $\Delta\text{AIC}$ Threshold
@@ -100,7 +100,7 @@ python dates_modified_fit_v1.1.py --path "'\\wsl.localhost\Ubuntu\home\zulas\SPG
 - **`--delta_aic`:** Sets the $\Delta\text{AIC}$ cutoff required to select the 2-exponential model (default: `6.0`).
 
 ```bash
-python dates_modified_fit_v1.1.py --path "/path/to/data" --min_dist 0.45 --max_dist 100.0 --delta_aic 6.0
+python dates_modified_fit.py --path "/path/to/data" --min_dist 0.45 --max_dist 100.0 --delta_aic 6.0
 ```
 
 ---

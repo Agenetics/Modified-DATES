@@ -37,7 +37,7 @@ DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.
 MIN_VALID_JACKKNIFE_CHROMS = 3   # Minimum valid chromosomal fits required for SE
 
 # Model Selection & Quality Thresholds
-DELTA_AIC_THRESHOLD = 6.0        # Delta AIC (1-Exp - 2-Exp) cutoff (> threshold; recommended: 6 or more)
+DELTA_AIC_THRESHOLD = 20.0        # Delta AIC (1-Exp - 2-Exp) cutoff (> threshold; recommended: 20 or more)
 MIN_MEAN_TO_SE_RATIO = 2.0       # Minimum mean / SE (Z) ratio required to retain T1 or T2
 MIN_VALID_PARAM_VALUE = 0.01     # Minimum value required for a valid T estimate (>= 0.01)
 MIN_VALID_SE_VALUE = 0.01        # Minimum value required for a valid SE estimate (>= 0.01)
@@ -866,7 +866,7 @@ if __name__ == "__main__":
       "--delta_aic",
       type=float,
       default=DELTA_AIC_THRESHOLD,
-      help="Delta AIC threshold for selecting 2-Exp model (recommended: 6.0 or more)",
+      help=f"Delta AIC threshold for selecting 2-Exp model (recommended: {DELTA_AIC_THRESHOLD} or more)",
   )
 
   args = parser.parse_args()

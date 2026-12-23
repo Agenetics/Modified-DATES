@@ -7,7 +7,7 @@ An automated analysis pipeline for fitting single- and double-exponential decay 
 ## Key Features
 
 - **Centralized Parameter Configuration:** All path defaults, distance cutoffs, optimization bounds, model-selection thresholds, and Excel formatting constants are centralized at the top of `dates_modified_fit.py` for easy auditing and tuning.
-- **Automated Model Selection & DATES Fallback:** Evaluates $\Delta\text{AIC}$ ($\text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$) against a configurable threshold (default `6.0`) to choose between 2-exponential, 1-exponential, and DATES (`.jout`/`.out`/`.log`) fallback estimates.
+- **Automated Model Selection & DATES Fallback:** Evaluates $\Delta\text{AIC}$ against a configurable threshold (default `6.0`) to choose between 2-exponential, 1-exponential, and DATES (`.jout`/`.out`/`.log`) fallback estimates.
   - **Strict 2-Exp Validation:** Selects the 2-exponential model only if $\Delta\text{AIC} > \text{threshold}$ **and both** $T_1$ and $T_2$ pass validation ($T \ge 0.01$, $\text{SE} \ge 0.01$, and $Z = \text{mean} / \text{SE} \ge 2.0$). If either component fails, the 2-exponential model is rejected completely.
   - **1-Exp & DATES Fallback:** If 2-Exp is not selected or fails validation, the pipeline falls back to 1-Exp (if valid), and finally to the original DATES estimate parsed from matching `.jout`, `.out`, or `.log` files in the directory.
 - **Exact Reich Lab Chromosomal Jackknife SE (`dowtjack`):** Computes standard errors from chromosomal leave-one-out files sharing the sample prefix and ending in trailing digits `1–22`, weighted by per-chromosome SNP counts from `.map`, `.bim`, or `.snp` files (defaulting to weight $1.0$ per chromosome if no map file is present). Returns `NaN` if fewer than 3 valid chromosomal fits are found.
@@ -44,7 +44,7 @@ openpyxl>=3.0.0
 
 ## Automated Model Selection Logic (`CHOSEN T1` & `CHOSEN T2`)
 
-The pipeline evaluates $\Delta\text{AIC} = \text{AIC}_{1\text{-Exp}} - \text{AIC}_{2\text{-Exp}}$ and validates each candidate estimate using the rule:
+The pipeline evaluates $\Delta\text{AIC}$ and validates each candidate estimate using the rule:
 
 $$\text{Valid} \iff T \ge 0.01,\quad \text{SE} \ge 0.01,\quad \text{and}\quad Z = \frac{T}{\text{SE}} \ge 2.0$$
 

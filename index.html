@@ -217,7 +217,7 @@
         let pyodide = null;
         let selectedFiles = [];
         let executionResults = null;
-        const DEFAULT_DELTA_AIC_THRESHOLD = 20.0;
+        const DEFAULT_DELTA_AIC_THRESHOLD = 10.0;
         document.getElementById('paramDeltaAic').value = DEFAULT_DELTA_AIC_THRESHOLD.toFixed(1);
         document.getElementById('deltaAicHint').textContent = `Recommended: ${DEFAULT_DELTA_AIC_THRESHOLD} or more`;
 

@@ -7,7 +7,7 @@ An automated analysis pipeline for fitting single- and double-exponential decay 
 ## Key Features
 
 - **Centralized Parameter Configuration:** All path defaults, distance cutoffs, optimization bounds, model-selection thresholds, and Excel formatting constants are centralized at the top of `dates_modified_fit.py` for easy auditing and tuning.
-- **Automated Model Selection & DATES Fallback:** Evaluates $\Delta\text{AIC}$ against a configurable threshold (default `20.0`) to choose between 2-exponential, 1-exponential, and DATES (`.jout`/`.out`/`.log`) fallback estimates.
+- **Automated Model Selection & DATES Fallback:** Evaluates $\Delta\text{AIC}$ against a configurable threshold (default `10.0`) to choose between 2-exponential, 1-exponential, and DATES (`.jout`/`.out`/`.log`) fallback estimates.
   - **Strict 2-Exp Validation:** Selects the 2-exponential model only if $\Delta\text{AIC} > \text{threshold}$ **and both** $T_1$ and $T_2$ pass validation ($T \ge 0.01$, $\text{SE} \ge 0.01$, and $Z = \text{mean} / \text{SE} \ge 2.0$). If either component fails, the 2-exponential model is rejected completely.
   - **1-Exp & DATES Fallback:** If 2-Exp is not selected or fails validation, the pipeline falls back to 1-Exp (if valid), and finally to the original DATES estimate parsed from matching `.jout`, `.out`, or `.log` files in the directory.
 - **Exact Reich Lab Chromosomal Jackknife SE (`dowtjack`):** Computes standard errors from chromosomal leave-one-out files sharing the sample prefix and ending in trailing digits `1–22`, weighted by per-chromosome SNP counts from `.map`, `.bim`, or `.snp` files (defaulting to weight $1.0$ per chromosome if no map file is present). Returns `NaN` if fewer than 3 valid chromosomal fits are found.
@@ -56,7 +56,7 @@ $$\text{Valid} \iff T \ge 0.01,\quad \text{SE} \ge 0.01,\quad \text{and}\quad Z 
 | Neither 2-Exp nor 1-Exp Valid | DATES `.jout`/`.out`/`.log` Found | `DATES GEN` ($\pm \text{SE}$) | `-` | `✓ DATES Chosen` (Green) |
 | Neither 2-Exp nor 1-Exp Valid | No DATES Estimate Found | `-` | `-` | `No Valid Fit` (Red) |
 
-*\*Note: The default `DELTA_AIC_THRESHOLD` is `20.0`, and can be adjusted at runtime via `--delta_aic` or in the configuration block at the top of the script.*
+*\*Note: The default `DELTA_AIC_THRESHOLD` is `10.0`, and can be adjusted at runtime via `--delta_aic` or in the configuration block at the top of the script.*
 
 ---
 
@@ -97,10 +97,10 @@ python dates_modified_fit.py --path "'\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_
 ### 4. Tuning Distance Range & $\Delta\text{AIC}$ Threshold
 - **`--min_dist`:** Excludes short distances (default: `0.45` cM) to eliminate short-range linkage disequilibrium (LD) noise or binning artifacts.
 - **`--max_dist`:** Excludes long distances (default: `100.0` cM) where background correlation flattens out.
-- **`--delta_aic`:** Sets the $\Delta\text{AIC}$ cutoff required to select the 2-exponential model (default: `20.0`).
+- **`--delta_aic`:** Sets the $\Delta\text{AIC}$ cutoff required to select the 2-exponential model (default: `10.0`).
 
 ```bash
-python dates_modified_fit.py --path "/path/to/data" --min_dist 0.45 --max_dist 100.0 --delta_aic 20.0
+python dates_modified_fit.py --path "/path/to/data" --min_dist 0.45 --max_dist 100.0 --delta_aic 10.0
 ```
 
 ---
@@ -113,7 +113,7 @@ python dates_modified_fit.py --path "/path/to/data" --min_dist 0.45 --max_dist 1
 | `--dir_list` | `str` | `None` | Path to text file listing directory paths (one per line) for multi-folder execution. |
 | `--min_dist` | `float` | `0.45` | Minimum genetic distance in Centimorgans (cM) included in curve fitting. |
 | `--max_dist` | `float` | `100.0` | Maximum genetic distance in Centimorgans (cM) included in curve fitting. |
-| `--delta_aic` | `float` | `20.0` | $\Delta\text{AIC}$ threshold required for selecting the 2-exponential model. |
+| `--delta_aic` | `float` | `10.0` | $\Delta\text{AIC}$ threshold required for selecting the 2-exponential model. |
 
 ---
 

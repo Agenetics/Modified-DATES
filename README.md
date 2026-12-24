@@ -16,6 +16,7 @@ You can run it directly in your **web browser** (no coding or installation requi
 3. Click **Run Modified-DATES Pipeline**.
 4. Wait a moment for the charts and results table to appear. If browser throws a 'taking too long' popup, ignore it or press wait. This takes less than 30 seconds per folder.
 5. Click **Download Summary Excel (.xlsx)** to save your results, or click **Save PNG** under any chart.
+6. Currently only supports one folder upload at a time. For multiple folders, upload one folder and run, save the outputs. Then upload next folder and so on. For multiple folder, run the python file.
 
 *Tip: Your files stay on your computer—nothing is uploaded to any server.*
 

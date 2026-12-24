@@ -431,7 +431,6 @@ def compute_metrics(y_true, y_pred, num_params):
         aic = n * np.log(rss / n) + 2 * num_params
         bic = n * np.log(rss / n) + num_params * np.log(n)
     else:
-        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
         aic, bic = np.nan, np.nan
 
     if n >= MIN_SHAPIRO_POINTS:
@@ -440,7 +439,6 @@ def compute_metrics(y_true, y_pred, num_params):
         except Exception:
             shapiro_stat, shapiro_p = np.nan, np.nan
     else:
-        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
         shapiro_stat, shapiro_p = np.nan, np.nan
 
     return rss, r2, aic, bic, shapiro_stat, shapiro_p
@@ -643,7 +641,6 @@ def try100twofit(file_path, d, y):
                 if popt[1] > popt[3]:
                     A1, lam1, A2, lam2 = popt[2], popt[3], popt[0], popt[1]
                 else:
-        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
                     A1, lam1, A2, lam2 = popt[0], popt[1], popt[2], popt[3]
                 best_result = {
                     "popt": popt, "gen1": lam1 * 100.0, "gen2": lam2 * 100.0,
@@ -755,7 +752,6 @@ def execute_pipeline(folder_dir):
                 if g1_s is not None and not np.isnan(g1_s):
                     lbl1 = "1-Exp: {:.2f} ± {:.2f} gen".format(g1_v, g1_s)
                 else:
-        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
                     lbl1 = "1-Exp: {:.2f} gen".format(g1_v)
                 ax1.plot(d_smooth, single_exp(d_smooth, *res1["params"]), 'r--', label=lbl1)
 
@@ -777,7 +773,7 @@ def execute_pipeline(folder_dir):
 
             tick_text = "✓ 2-Exp Chosen" if use_double else ("✓ DATES Chosen" if use_dates and not np.isnan(t1) else ("No Valid Fit" if use_dates else "✓ 1-Exp Chosen"))
             ax1.text(0.12, 0.95, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
-                     color=('#9C0006' if tick_text == "No Valid Fit" else '#006100'), ha='left', va='top', bbox=dict(boxstyle='round,pad=0.15', facecolor=('#FFC7CE' if tick_text == "No Valid Fit" else '#C6EFCE'), edgecolor=('#9C0006' if tick_text == "No Valid Fit" else '#006100'))
+                     color=('#9C0006' if tick_text == "No Valid Fit" else '#006100'), ha='left', va='top', bbox=dict(boxstyle='round,pad=0.15', facecolor=('#FFC7CE' if tick_text == "No Valid Fit" else '#C6EFCE'), edgecolor=('#9C0006' if tick_text == "No Valid Fit" else '#006100')))
 
             ax2.axhline(0, color='gray', linestyle='--', alpha=0.7)
             if res1.get("success"): ax2.scatter(d_filt, y_filt - res1["y_pred"], color='red', s=10, alpha=0.5)

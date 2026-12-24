@@ -10,11 +10,11 @@ You can run it directly in your **web browser** (no coding or installation requi
 
 ## Option 1: Use It in Your Web Browser (Easiest)
 
-1. Open the **Web Modified-DATES** page (`index.html`).
-2. Click the upload box and select your folder of input files.
+1. Open the **Web Modified-DATES** page (`index.html`) or (https://agenetics.github.io/Modified-DATES/)
+2. Wait for packages to load and then click the upload box and select your folder of input files.
    * *Want to try it first?* Click **"Click to download sample DATES output folder"** on the page, unzip it, and upload that folder.
 3. Click **Run Modified-DATES Pipeline**.
-4. Wait a moment for the charts and results table to appear.
+4. Wait a moment for the charts and results table to appear. If browser throws a 'taking too long' popup, ignore it or press wait. This takes less than 30 seconds per folder.
 5. Click **Download Summary Excel (.xlsx)** to save your results, or click **Save PNG** under any chart.
 
 *Tip: Your files stay on your computer—nothing is uploaded to any server.*

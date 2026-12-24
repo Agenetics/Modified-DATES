@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use Modified-DATES in your research, please cite it using the metadata below."
 title: "Modified-DATES: Automated Single- and Double-Exponential Decay Fitting Pipeline for DATES"
-version: 1.1.0
+version: 1.0.0
 date-released: 2026-12-24
 url: "https://github.com/Agenetics/Modified-DATES"
 repository-code: "https://github.com/Agenetics/Modified-DATES"

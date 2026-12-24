@@ -1,4 +1,4 @@
-FEED THE PARENT FOLDER PATH TO THE .PY FILE (dates_modified_fit.py --path /path to/SPGT_SI_SINTASHTA).
+FEED THE PARENT FOLDER PATH TO THE .PY FILE (dates_modified_fit.py --path /path/to/SPGT_SI_SINTASHTA).
 
 If successful, it will create modified_dates_results folder and put 2 output files inside it. That's the only output from this program.
 
@@ -12,4 +12,4 @@ In the DATES result, the answer is the .jout file. Modified dates does the fitti
 
 The standard error calculation is done based on jackknife method (leave one chromosome out one by one). Those files end with out:1, out:2, to 23. 
 
-these 3 file types - .jout, .fit and out:1-23 are the ones used by Modified_dates others are not used.
+these 3 file types - .jout, .fit and out:1-23 are the ones used by Modified_dates. others are not used.

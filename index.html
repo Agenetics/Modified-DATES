@@ -1,4 +1,4 @@
-<!-- Build #2026.12.07.11 - Web Modified-DATES Client-Side Pipeline (Configurable Delta AIC Threshold) -->
+<!-- Build #2026.12.24.01 - Web Modified-DATES Client-Side Pipeline (Seed, Strict Jackknife, Configurable Delta AIC) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -120,6 +120,11 @@
                             <label class="block text-xs font-medium text-slate-400 mb-1">Delta AIC Threshold:</label>
                             <input type="number" id="paramDeltaAic" step="0.5" min="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
                             <p id="deltaAicHint" class="text-[11px] text-slate-500 mt-1"></p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Random Seed:</label>
+                            <input type="number" id="paramSeed" value="77" step="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                            <p class="text-[11px] text-slate-500 mt-1">Default: 77 (reproducible 2-Exp fits)</p>
                         </div>
                     </div>
                 </div>
@@ -299,7 +304,7 @@
                 const isDataExt = VALID_DATA_EXTENSIONS.some(ext => nameLower.endsWith(ext));
                 
                 // Direct check for trailing digits 1-22 at end of filename
-                const isJackknifeName = /\d+$/.test(nameLower) || nameLower.endsWith('.jout') || nameLower.endsWith('.map') || nameLower.endsWith('.snp') || nameLower.endsWith('.bim');
+                const isJackknifeName = /[:.]\d+$/.test(nameLower) || nameLower.endsWith('.jout') || nameLower.endsWith('.map') || nameLower.endsWith('.snp') || nameLower.endsWith('.bim');
 
                 if (isDataExt && !isJackknifeName) {
                     datesFiles.push(file);
@@ -358,6 +363,8 @@
                 const maxDistVal = parseFloat(document.getElementById('paramMaxDist').value) || 100.0;
                 const rawDeltaAic = parseFloat(document.getElementById('paramDeltaAic').value);
                 const deltaAicVal = Number.isFinite(rawDeltaAic) ? rawDeltaAic : DEFAULT_DELTA_AIC_THRESHOLD;
+                const rawSeed = parseInt(document.getElementById('paramSeed').value, 10);
+                const seedVal = Number.isFinite(rawSeed) ? rawSeed : 77;
 
                 const pythonCode = `
 import os
@@ -387,6 +394,7 @@ SINGLE_EXP_BOUNDS = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
 DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
 MIN_VALID_JACKKNIFE_CHROMS = 3
 DELTA_AIC_THRESHOLD = ${deltaAicVal}
+DEFAULT_SEED = ${seedVal}
 MIN_MEAN_TO_SE_RATIO = 2.0
 MIN_VALID_PARAM_VALUE = 0.01
 MIN_VALID_SE_VALUE = 0.01
@@ -423,6 +431,7 @@ def compute_metrics(y_true, y_pred, num_params):
         aic = n * np.log(rss / n) + 2 * num_params
         bic = n * np.log(rss / n) + num_params * np.log(n)
     else:
+        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
         aic, bic = np.nan, np.nan
 
     if n >= MIN_SHAPIRO_POINTS:
@@ -431,6 +440,7 @@ def compute_metrics(y_true, y_pred, num_params):
         except Exception:
             shapiro_stat, shapiro_p = np.nan, np.nan
     else:
+        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
         shapiro_stat, shapiro_p = np.nan, np.nan
 
     return rss, r2, aic, bic, shapiro_stat, shapiro_p
@@ -453,11 +463,11 @@ def load_dates_file(file_path):
 
 def parse_jout_file(folder_path, file_stem=None):
     folder = Path(folder_path)
-    jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
+    jout_files = []
     if file_stem:
         candidates = [folder / (file_stem + ext) for ext in [".jout", ".out", ".log"]]
         matched = [c for c in candidates if c.exists() and c.is_file()]
-        if matched: jout_files = matched
+        jout_files = matched
     if not jout_files: return np.nan, np.nan
 
     for jf in jout_files:
@@ -473,7 +483,7 @@ def parse_jout_file(folder_path, file_stem=None):
 
 def get_chromosomal_jackknife_files(base_file_path):
     base_path = Path(base_file_path)
-    base_prefix = base_path.name.split('.')[0].lower()
+    base_stem = base_path.stem.lower()
     parent = base_path.parent
 
     all_files = [f for f in parent.glob("*") if f.is_file()]
@@ -483,11 +493,11 @@ def get_chromosomal_jackknife_files(base_file_path):
         fname_lower = f.name.lower()
         if fname_lower == base_path.name.lower() or fname_lower.endswith('.txt'):
             continue
-        if not fname_lower.startswith(base_prefix):
+        if not fname_lower.startswith(base_stem):
             continue
 
         # Match trailing chromosome digits 1-22 at the very end of the filename
-        m = re.search(r'(\\d+)$', fname_lower)
+        m = re.search(r'[:.](\\d+)$', fname_lower)
         if m:
             try:
                 chr_num = int(m.group(1))
@@ -543,11 +553,13 @@ def moorjani_jackknife_single(base_file_path, d_full, y_full, popt_full):
     chrom_files = get_chromosomal_jackknife_files(base_file_path)
     snp_counts = load_snp_weights(base_file_path)
 
-    if not chrom_files: return np.nan
+    if not chrom_files:
+        print("[ERROR] No chromosomal jackknife files (.out:1..22 / .out.1..22) found for " + Path(base_file_path).name + "! Cannot compute 1-Exp SE.")
+        return np.nan
     g_jack, w_jack = [], []
     for c_file in chrom_files:
         try:
-            m = re.search(r'(\\d+)$', c_file.name.lower())
+            m = re.search(r'[:.](\\d+)$', c_file.name.lower())
             chr_num = int(m.group(1)) if m else 1
             d_c, y_c = load_dates_file(c_file)
             mask = (d_c >= DEFAULT_MIN_DIST) & (d_c <= DEFAULT_MAX_DIST)
@@ -558,7 +570,9 @@ def moorjani_jackknife_single(base_file_path, d_full, y_full, popt_full):
             w_jack.append(w_weight)
         except Exception: continue
 
-    if len(g_jack) < MIN_VALID_JACKKNIFE_CHROMS: return np.nan
+    if len(g_jack) < MIN_VALID_JACKKNIFE_CHROMS:
+        print("[ERROR] Insufficient valid chromosomal fits (" + str(len(g_jack)) + "/" + str(len(chrom_files)) + ") for " + Path(base_file_path).name + "!")
+        return np.nan
     return dowtjack_se(g_full, g_jack, w_jack)
 
 def moorjani_jackknife_double(base_file_path, d_full, y_full, popt_full):
@@ -566,11 +580,13 @@ def moorjani_jackknife_double(base_file_path, d_full, y_full, popt_full):
     g2_full = max(popt_full[1], popt_full[3]) * 100.0
     chrom_files = get_chromosomal_jackknife_files(base_file_path)
     snp_counts = load_snp_weights(base_file_path)
-    if not chrom_files: return np.nan, np.nan
+    if not chrom_files:
+        print("[ERROR] No chromosomal jackknife files (.out:1..22 / .out.1..22) found for " + Path(base_file_path).name + "! Cannot compute 2-Exp SE.")
+        return np.nan, np.nan
     g1_jack, g2_jack, w_jack = [], [], []
     for c_file in chrom_files:
         try:
-            m = re.search(r'(\\d+)$', c_file.name.lower())
+            m = re.search(r'[:.](\\d+)$', c_file.name.lower())
             chr_num = int(m.group(1)) if m else 1
             d_c, y_c = load_dates_file(c_file)
             mask = (d_c >= DEFAULT_MIN_DIST) & (d_c <= DEFAULT_MAX_DIST)
@@ -582,7 +598,9 @@ def moorjani_jackknife_double(base_file_path, d_full, y_full, popt_full):
             w_weight = float(snp_counts.get(chr_num, 1.0))
             w_jack.append(w_weight)
         except Exception: continue
-    if len(g1_jack) < MIN_VALID_JACKKNIFE_CHROMS: return np.nan, np.nan
+    if len(g1_jack) < MIN_VALID_JACKKNIFE_CHROMS:
+        print("[ERROR] Insufficient valid chromosomal fits (" + str(len(g1_jack)) + "/" + str(len(chrom_files)) + ") for " + Path(base_file_path).name + "!")
+        return np.nan, np.nan
     se1 = dowtjack_se(g1_full, g1_jack, w_jack)
     se2 = dowtjack_se(g2_full, g2_jack, w_jack)
     return se1, se2
@@ -605,15 +623,16 @@ def trysinglefit(file_path, d, y):
         return {"success": False, "error": str(e)}
 
 def try100twofit(file_path, d, y):
+    rng = np.random.default_rng(DEFAULT_SEED)
     best_result, min_rss = None, np.inf
     c_base = np.min(y)
     A_base = max(np.max(y) - c_base, 1e-5)
 
     for i in range(DEFAULT_N_RUNS):
         p0 = [A_base * 0.6, 0.02, A_base * 0.4, 0.1, c_base] if i == 0 else [
-            np.random.uniform(0.01, max(A_base * 2, 0.1)), np.random.uniform(0.001, 0.5),
-            np.random.uniform(0.01, max(A_base * 2, 0.1)), np.random.uniform(0.001, 0.5),
-            np.random.uniform(c_base - abs(c_base), c_base + abs(c_base) + 1e-5)
+            rng.uniform(0.01, max(A_base * 2, 0.1)), rng.uniform(0.001, 0.5),
+            rng.uniform(0.01, max(A_base * 2, 0.1)), rng.uniform(0.001, 0.5),
+            rng.uniform(c_base - abs(c_base), c_base + abs(c_base) + 1e-5)
         ]
         try:
             popt, _ = curve_fit(double_exp, d, y, p0=p0, bounds=DOUBLE_EXP_BOUNDS, maxfev=5000)
@@ -624,6 +643,7 @@ def try100twofit(file_path, d, y):
                 if popt[1] > popt[3]:
                     A1, lam1, A2, lam2 = popt[2], popt[3], popt[0], popt[1]
                 else:
+        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
                     A1, lam1, A2, lam2 = popt[0], popt[1], popt[2], popt[3]
                 best_result = {
                     "popt": popt, "gen1": lam1 * 100.0, "gen2": lam2 * 100.0,
@@ -657,7 +677,7 @@ def execute_pipeline(folder_dir):
         fname_lower = f.name.lower()
         if fname_lower.endswith('.txt') or fname_lower in IGNORED_STEMS or fname_lower.endswith('.jout'):
             continue
-        if re.search(r'(\\d+)$', fname_lower):
+        if re.search(r'[:.](\\d+)$', fname_lower):
             continue
         valid_files.append(f)
 
@@ -735,6 +755,7 @@ def execute_pipeline(folder_dir):
                 if g1_s is not None and not np.isnan(g1_s):
                     lbl1 = "1-Exp: {:.2f} ± {:.2f} gen".format(g1_v, g1_s)
                 else:
+        jout_files = sorted(folder.glob("*.jout")) + sorted(folder.glob("*.out")) + sorted(folder.glob("*.log"))
                     lbl1 = "1-Exp: {:.2f} gen".format(g1_v)
                 ax1.plot(d_smooth, single_exp(d_smooth, *res1["params"]), 'r--', label=lbl1)
 
@@ -756,7 +777,7 @@ def execute_pipeline(folder_dir):
 
             tick_text = "✓ 2-Exp Chosen" if use_double else ("✓ DATES Chosen" if use_dates and not np.isnan(t1) else ("No Valid Fit" if use_dates else "✓ 1-Exp Chosen"))
             ax1.text(0.12, 0.95, tick_text, transform=ax1.transAxes, fontsize=7.5, fontweight='bold',
-                     color='#006100', ha='left', va='top', bbox=dict(boxstyle='round,pad=0.15', facecolor='#C6EFCE', edgecolor='#006100'))
+                     color=('#9C0006' if tick_text == "No Valid Fit" else '#006100'), ha='left', va='top', bbox=dict(boxstyle='round,pad=0.15', facecolor=('#FFC7CE' if tick_text == "No Valid Fit" else '#C6EFCE'), edgecolor=('#9C0006' if tick_text == "No Valid Fit" else '#006100'))
 
             ax2.axhline(0, color='gray', linestyle='--', alpha=0.7)
             if res1.get("success"): ax2.scatter(d_filt, y_filt - res1["y_pred"], color='red', s=10, alpha=0.5)

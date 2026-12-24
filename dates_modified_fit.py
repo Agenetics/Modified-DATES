@@ -1,6 +1,7 @@
-# Build #2026.12.23.01 - Modified-DATES Pipeline (Aligned with Web Modified-DATES Build #2026.12.07.11)
-# Features: Multi-Directory Input (--dir_list), Modified_dates_results Folder Naming,
-# .fit-Only Input Filtering, Trailing-Digit Jackknife Detection (chr 1-22),
+# Build #2026.12.24.01 - Modified-DATES Pipeline (Aligned with Web Modified-DATES Build #2026.12.07.11)
+# Features: Multi-Directory Input (--dir_list), Reproducible Seed (--seed, default 77),
+# Modified_dates_results Folder Naming, .fit-Only Input Filtering,
+# Strict Chromosomal Jackknife Detection (chr 1-22) with Explicit Missing-File Errors,
 # Configurable Delta AIC Threshold, DATES Fallback,
 # Red "No Valid Fit" Plot Badge, Flat 1-Row Summary Excel Outputs.
 
@@ -18,7 +19,7 @@ from scipy.optimize import curve_fit
 # ==============================================================================
 # DEFAULT PARAMETERS & MODEL SELECTION ASSUMPTIONS
 # ==============================================================================
-DEFAULT_PATH = r"\\wsl.localhost\Ubuntu\home\zulas\SPGT_SI_Sintashta"
+DEFAULT_PATH = str(Path(__file__).resolve().parent / "SPGT_SI_Sintashta_DATES_Output_Folder_example")
 DEFAULT_DIR_LIST = None
 DEFAULT_OUTPUT_SUBDIR = "Modified_dates_results"
 DEFAULT_MASTER_DIR_LIST_EXCEL = "combined_summary_fits.xlsx"
@@ -32,12 +33,13 @@ DEFAULT_MIN_DIST = 0.45          # Minimum genetic distance in cM (recommended: 
 DEFAULT_MAX_DIST = 100.0         # Maximum genetic distance in cM (recommended: 100.0)
 MIN_DATA_POINTS = 6              # Minimum bins required to read and fit a sample
 DEFAULT_N_RUNS = 100             # Multi-start iterations for double exponential fit
+DEFAULT_SEED = 77                # Random seed for reproducible multi-start initialization
 SINGLE_EXP_BOUNDS = ([0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf])
 DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.0, np.inf])
 MIN_VALID_JACKKNIFE_CHROMS = 3   # Minimum valid chromosomal fits required for SE
 
 # Model Selection & Quality Thresholds
-DELTA_AIC_THRESHOLD = 10.0        # Delta AIC (1-Exp - 2-Exp) cutoff (> threshold; recommended: 10 or more)
+DELTA_AIC_THRESHOLD = 10.0       # Delta AIC (1-Exp - 2-Exp) cutoff (> threshold; recommended: 10 or more)
 MIN_MEAN_TO_SE_RATIO = 2.0       # Minimum mean / SE (Z) ratio required to retain T1 or T2
 MIN_VALID_PARAM_VALUE = 0.01     # Minimum value required for a valid T estimate (>= 0.01)
 MIN_VALID_SE_VALUE = 0.01        # Minimum value required for a valid SE estimate (>= 0.01)
@@ -85,19 +87,17 @@ def double_exp(d, A1, lam1, A2, lam2, c):
 
 
 def parse_jout_file(folder_path, file_stem=None):
-  """Extracts DATES mean and std error from matching .jout/.out/.log file in the directory."""
+  """Extracts DATES mean and std error from matching .jout/.out/.log file for this sample."""
   folder = Path(folder_path)
-  jout_files = (
-      sorted(folder.glob("*.jout"))
-      + sorted(folder.glob("*.out"))
-      + sorted(folder.glob("*.log"))
-  )
-
   if file_stem:
     candidates = [folder / f"{file_stem}{ext}" for ext in (".jout", ".out", ".log")]
-    matched = [c for c in candidates if c.exists() and c.is_file()]
-    if matched:
-      jout_files = matched
+    jout_files = [c for c in candidates if c.exists() and c.is_file()]
+  else:
+    jout_files = (
+        sorted(folder.glob("*.jout"))
+        + sorted(folder.glob("*.out"))
+        + sorted(folder.glob("*.log"))
+    )
 
   if not jout_files:
     return np.nan, np.nan
@@ -164,9 +164,9 @@ def load_dates_file(file_path):
 
 
 def get_chromosomal_jackknife_files(base_file_path):
-  """Locates chromosomal jackknife files sharing the sample prefix and ending in digits 1-22."""
+  """Locates chromosomal jackknife files sharing the sample stem and ending in :1..22 or .1..22."""
   base_path = Path(base_file_path)
-  base_prefix = base_path.name.split(".")[0].lower()
+  base_stem = base_path.stem.lower()
   parent = base_path.parent
 
   all_files = sorted(f for f in parent.glob("*") if f.is_file())
@@ -176,11 +176,11 @@ def get_chromosomal_jackknife_files(base_file_path):
     fname_lower = f.name.lower()
     if fname_lower == base_path.name.lower() or fname_lower.endswith(".txt"):
       continue
-    if not fname_lower.startswith(base_prefix):
+    if not fname_lower.startswith(base_stem):
       continue
 
-    # Match trailing chromosome digits 1-22 at the very end of the filename
-    m = re.search(r"(\d+)$", fname_lower)
+    # Require a separator (':' or '.') before trailing chromosome digits 1-22
+    m = re.search(r"[:.](\d+)$", fname_lower)
     if m:
       try:
         chr_num = int(m.group(1))
@@ -253,21 +253,25 @@ def dowtjack_se(g_full, g_jack, w_jack):
 
 
 def moorjani_jackknife_single(
-    base_file_path, d_full, y_full, popt_full, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MAX_DIST
+    base_file_path, popt_full, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MAX_DIST
 ):
-  """Computes DATES chromosomal SE for Single-Exp model."""
+  """Computes DATES chromosomal SE for Single-Exp model (errors if jackknife files are absent)."""
   bounds = SINGLE_EXP_BOUNDS
   g_full = popt_full[1] * 100.0
   chrom_files = get_chromosomal_jackknife_files(base_file_path)
   snp_counts = load_snp_weights(base_file_path)
 
   if not chrom_files:
+    print(
+        f"  [ERROR] No chromosomal jackknife files (.out:1..22 / .out.1..22) found for"
+        f" '{Path(base_file_path).name}'! Cannot compute 1-Exp SE."
+    )
     return np.nan
 
   g_jack, w_jack = [], []
   for c_file in chrom_files:
     try:
-      m = re.search(r"(\d+)$", c_file.name.lower())
+      m = re.search(r"[:.](\d+)$", c_file.name.lower())
       chr_num = int(m.group(1)) if m else 1
       d_c, y_c = load_dates_file(c_file)
       mask = (d_c >= min_dist) & (d_c <= max_dist)
@@ -282,15 +286,19 @@ def moorjani_jackknife_single(
       continue
 
   if len(g_jack) < MIN_VALID_JACKKNIFE_CHROMS:
+    print(
+        f"  [ERROR] Insufficient valid chromosomal fits ({len(g_jack)}/{len(chrom_files)}) for"
+        f" '{Path(base_file_path).name}'! Minimum required: {MIN_VALID_JACKKNIFE_CHROMS}."
+    )
     return np.nan
 
   return dowtjack_se(g_full, g_jack, w_jack)
 
 
 def moorjani_jackknife_double(
-    base_file_path, d_full, y_full, popt_full, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MAX_DIST
+    base_file_path, popt_full, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MAX_DIST
 ):
-  """Computes DATES chromosomal SEs for Double-Exp model."""
+  """Computes DATES chromosomal SEs for Double-Exp model (errors if jackknife files are absent)."""
   bounds = DOUBLE_EXP_BOUNDS
   g1_full = min(popt_full[1], popt_full[3]) * 100.0
   g2_full = max(popt_full[1], popt_full[3]) * 100.0
@@ -299,12 +307,16 @@ def moorjani_jackknife_double(
   snp_counts = load_snp_weights(base_file_path)
 
   if not chrom_files:
+    print(
+        f"  [ERROR] No chromosomal jackknife files (.out:1..22 / .out.1..22) found for"
+        f" '{Path(base_file_path).name}'! Cannot compute 2-Exp SE."
+    )
     return np.nan, np.nan
 
   g1_jack, g2_jack, w_jack = [], [], []
   for c_file in chrom_files:
     try:
-      m = re.search(r"(\d+)$", c_file.name.lower())
+      m = re.search(r"[:.](\d+)$", c_file.name.lower())
       chr_num = int(m.group(1)) if m else 1
       d_c, y_c = load_dates_file(c_file)
       mask = (d_c >= min_dist) & (d_c <= max_dist)
@@ -321,6 +333,10 @@ def moorjani_jackknife_double(
       continue
 
   if len(g1_jack) < MIN_VALID_JACKKNIFE_CHROMS:
+    print(
+        f"  [ERROR] Insufficient valid chromosomal fits ({len(g1_jack)}/{len(chrom_files)}) for"
+        f" '{Path(base_file_path).name}'! Minimum required: {MIN_VALID_JACKKNIFE_CHROMS}."
+    )
     return np.nan, np.nan
 
   se1 = dowtjack_se(g1_full, g1_jack, w_jack)
@@ -343,7 +359,7 @@ def trysinglefit(file_path, d, y, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MA
     rss, r2, aic, bic = compute_metrics(y, y_pred, num_params=3)
     generations = popt[1] * 100.0
     generations_se = moorjani_jackknife_single(
-        file_path, d, y, popt, min_dist=min_dist, max_dist=max_dist
+        file_path, popt, min_dist=min_dist, max_dist=max_dist
     )
 
     return {
@@ -364,8 +380,11 @@ def trysinglefit(file_path, d, y, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MA
     return {"success": False, "error": str(e)}
 
 
-def try100twofit(file_path, d, y, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MAX_DIST):
+def try100twofit(
+    file_path, d, y, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MAX_DIST, seed=DEFAULT_SEED
+):
   """Fits double exponential model via multi-start optimization (DEFAULT_N_RUNS iterations)."""
+  rng = np.random.default_rng(seed)
   best_result = None
   min_rss = np.inf
 
@@ -378,11 +397,11 @@ def try100twofit(file_path, d, y, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MA
       p0 = [A_base * 0.6, 0.02, A_base * 0.4, 0.1, c_base]
     else:
       p0 = [
-          np.random.uniform(0.01, max(A_base * 2, 0.1)),
-          np.random.uniform(0.001, 0.5),
-          np.random.uniform(0.01, max(A_base * 2, 0.1)),
-          np.random.uniform(0.001, 0.5),
-          np.random.uniform(c_base - abs(c_base), c_base + abs(c_base) + 1e-5),
+          rng.uniform(0.01, max(A_base * 2, 0.1)),
+          rng.uniform(0.001, 0.5),
+          rng.uniform(0.01, max(A_base * 2, 0.1)),
+          rng.uniform(0.001, 0.5),
+          rng.uniform(c_base - abs(c_base), c_base + abs(c_base) + 1e-5),
       ]
 
     try:
@@ -420,7 +439,7 @@ def try100twofit(file_path, d, y, min_dist=DEFAULT_MIN_DIST, max_dist=DEFAULT_MA
     return {"success": False, "error": "All optimization runs failed to converge."}
 
   gen1_se, gen2_se = moorjani_jackknife_double(
-      file_path, d, y, best_result["popt"], min_dist=min_dist, max_dist=max_dist
+      file_path, best_result["popt"], min_dist=min_dist, max_dist=max_dist
   )
 
   best_result["success"] = True
@@ -534,12 +553,7 @@ def is_valid_param(val, se):
 
 
 def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD):
-  """Applies model selection rules for CHOSEN T1, CHOSEN T1 SE, CHOSEN T2, and CHOSEN T2 SE.
-
-  Selects 2-Exp if DELTA AIC > delta_aic_threshold and BOTH 2-Exp components pass validation
-  (T >= 0.01, SE >= 0.01, and Z >= 2.0). Otherwise falls back to 1-Exp if valid, and finally
-  to DATES (JOUT/OUT/LOG) estimates if neither exponential model passes.
-  """
+  """Applies model selection rules for CHOSEN T1, CHOSEN T1 SE, CHOSEN T2, and CHOSEN T2 SE."""
   d_aic = row.get("DELTA AIC", np.nan)
   jout_gen = row.get("DATES GEN", np.nan)
   jout_se = row.get("DATES SE", np.nan)
@@ -561,7 +575,6 @@ def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD):
     valid_d1 = is_valid_param(d_g1, d_se1)
     valid_d2 = is_valid_param(d_g2, d_se2)
 
-    # STRICT CHECK: BOTH must be valid (T >= 0.01, SE >= 0.01, Z >= 2.0) to accept 2-exp decay
     if valid_d1 and valid_d2:
       t1, t1_se, t2, t2_se = d_g1, d_se1, d_g2, d_se2
     elif valid_single:
@@ -658,7 +671,6 @@ def export_excel_with_formatting(df, excel_path, delta_aic_threshold=DELTA_AIC_T
       if disp_len > max_widths[col_idx - 1]:
         max_widths[col_idx - 1] = disp_len
 
-      # Highlight ONLY DELTA AIC: green if strictly > threshold, red if <= threshold
       if (
           col_name == "DELTA AIC"
           and isinstance(val, (float, np.floating))
@@ -689,6 +701,7 @@ def runfits(
     min_dist=DEFAULT_MIN_DIST,
     max_dist=DEFAULT_MAX_DIST,
     delta_aic_threshold=DELTA_AIC_THRESHOLD,
+    seed=DEFAULT_SEED,
     output_dir=None,
 ):
   """Scans single directory or list of directories and outputs fit PNGs & summary Excel in Modified_dates_results."""
@@ -748,7 +761,10 @@ def runfits(
       print(f"No valid .fit dataset files found in '{d_path}'")
       continue
 
-    print(f"\nProcessing {len(valid_files)} file(s) from folder: '{target_path.name}' ({d_path})")
+    print(
+        f"\nProcessing {len(valid_files)} file(s) from folder: '{target_path.name}'"
+        f" ({d_path}) [seed={seed}]"
+    )
 
     folder_results = []
     for file_file in valid_files:
@@ -765,7 +781,9 @@ def runfits(
           continue
 
         res1 = trysinglefit(file_file, d_filt, y_filt, min_dist=min_dist, max_dist=max_dist)
-        res2 = try100twofit(file_file, d_filt, y_filt, min_dist=min_dist, max_dist=max_dist)
+        res2 = try100twofit(
+            file_file, d_filt, y_filt, min_dist=min_dist, max_dist=max_dist, seed=seed
+        )
 
         delta_aic = (
             (res1.get("aic", np.nan) - res2.get("aic", np.nan))
@@ -868,6 +886,12 @@ if __name__ == "__main__":
       default=DELTA_AIC_THRESHOLD,
       help=f"Delta AIC threshold for selecting 2-Exp model (recommended: {DELTA_AIC_THRESHOLD} or more)",
   )
+  parser.add_argument(
+      "--seed",
+      type=int,
+      default=DEFAULT_SEED,
+      help=f"Random seed for reproducible 2-Exp multi-start initialization (default: {DEFAULT_SEED})",
+  )
 
   args = parser.parse_args()
   path_clean = clean_path_str(args.path) if args.path else None
@@ -879,4 +903,5 @@ if __name__ == "__main__":
       min_dist=args.min_dist,
       max_dist=args.max_dist,
       delta_aic_threshold=args.delta_aic,
+      seed=args.seed,
   )

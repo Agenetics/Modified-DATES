@@ -717,8 +717,6 @@ def execute_pipeline(folder_dir):
 
             # Update flag to reflect final model choice after parameter validation
             use_dates = np.isnan(t1) and np.isnan(t2)
-            if use_dates:
-                t1, t1_se = jout_gen, jout_se
             use_double = not np.isnan(t2)
 
             # Structured exactly matching HTML table columns

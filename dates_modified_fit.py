@@ -583,8 +583,6 @@ def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD):
     t1, t1_se = g1_single, se1_single
 
   use_dates = bool(np.isnan(t1) and np.isnan(t2))
-  if use_dates:
-    t1, t1_se = jout_gen, jout_se
 
   return t1, t1_se, t2, t2_se, use_dates
 

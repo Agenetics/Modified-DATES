@@ -724,10 +724,12 @@ def runfits(
 
   results_list = []
 
-  for d_path in dirs_to_process:
+  total_dirs = len(dirs_to_process)
+  for dir_idx, d_path in enumerate(dirs_to_process, start=1):
+    progress = f"[{dir_idx}/{total_dirs}] ({total_dirs - dir_idx} left) " if dir_list_file else ""
     target_path = Path(d_path)
     if not target_path.exists():
-      print(f"[WARNING] Skipping non-existent directory: '{d_path}'")
+      print(f"{progress}[WARNING] Skipping non-existent directory: '{d_path}'")
       continue
 
     out_path = (
@@ -756,11 +758,11 @@ def runfits(
       valid_files.append(f)
 
     if not valid_files:
-      print(f"No valid .fit dataset files found in '{d_path}'")
+      print(f"{progress}No valid .fit dataset files found in '{d_path}'")
       continue
 
     print(
-        f"\nProcessing {len(valid_files)} file(s) from folder: '{target_path.name}'"
+        f"\n{progress}Processing {len(valid_files)} file(s) from folder: '{target_path.name}'"
         f" ({d_path}) [seed={seed}]"
     )
 
@@ -848,7 +850,7 @@ def runfits(
     export_excel_with_formatting(
         summary_df, summary_excel, delta_aic_threshold=delta_aic_threshold
     )
-    print(f"\nProcessing complete.\nMaster Excel Output: {summary_excel}")
+    print(f"\n{progress}Processing complete.\nMaster Excel Output: {summary_excel}")
   elif dir_list_file:
     print("\nProcessing complete. No valid .fit datasets produced results.")
 

@@ -40,7 +40,8 @@ MIN_VALID_JACKKNIFE_CHROMS = 3   # Minimum valid chromosomal fits required for S
 
 # Model Selection & Quality Thresholds
 DELTA_AIC_THRESHOLD = 12.0       # Delta AIC (1-Exp - 2-Exp) cutoff (> threshold; recommended range: 6-20)
-MIN_MEAN_TO_SE_RATIO = 2.25      # Minimum mean / SE (Z) ratio required to retain T1 or T2
+SINGLE_EXP_MIN_Z = 2.0           # Hardcoded minimum Z (mean / SE) ratio for 1-Exp (matches DATES)
+MIN_MEAN_TO_SE_RATIO = 2.25      # Minimum mean / SE (Z) ratio required to retain 2-Exp T1/T2
 MIN_VALID_PARAM_VALUE = 0.01     # Minimum value required for a valid T estimate (>= 0.01)
 MIN_VALID_SE_VALUE = 0.01        # Minimum value required for a valid SE estimate (>= 0.01)
 
@@ -561,7 +562,7 @@ def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD,
 
   g1_single = row.get("1-EXP GEN1", np.nan)
   se1_single = row.get("1-EXP SE", np.nan)
-  valid_single = is_valid_param(g1_single, se1_single, min_z=min_z)
+  valid_single = is_valid_param(g1_single, se1_single, min_z=SINGLE_EXP_MIN_Z) and ((g1_single / se1_single) > SINGLE_EXP_MIN_Z)
 
   use_double = (d_aic is not None) and np.isfinite(d_aic) and (d_aic > delta_aic_threshold)
 
@@ -898,7 +899,7 @@ if __name__ == "__main__":
       "--min_z",
       type=float,
       default=MIN_MEAN_TO_SE_RATIO,
-      help=f"Minimum mean / SE (Z) ratio required for valid T estimates (default: {MIN_MEAN_TO_SE_RATIO})",
+      help=f"Minimum mean / SE (Z) ratio required for valid 2-Exp T estimates (default: {MIN_MEAN_TO_SE_RATIO}; 1-Exp is hardcoded to > 2.0)",
   )
 
   args = parser.parse_args()

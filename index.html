@@ -126,6 +126,11 @@
                             <input type="number" id="paramSeed" value="77" step="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
                             <p class="text-[11px] text-slate-500 mt-1">Default: 77 (reproducible 2-Exp fits)</p>
                         </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Min Z Ratio (Mean / SE):</label>
+                            <input type="number" id="paramMinZ" value="2.25" step="0.05" min="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                            <p class="text-[11px] text-slate-500 mt-1">Default: 2.25 (required to retain T1 or T2)</p>
+                        </div>
                     </div>
                 </div>
 
@@ -222,9 +227,10 @@
         let pyodide = null;
         let selectedFiles = [];
         let executionResults = null;
-        const DEFAULT_DELTA_AIC_THRESHOLD = 10.0;
+        const DEFAULT_DELTA_AIC_THRESHOLD = 12.0;
+        const DEFAULT_MIN_Z_THRESHOLD = 2.25;
         document.getElementById('paramDeltaAic').value = DEFAULT_DELTA_AIC_THRESHOLD.toFixed(1);
-        document.getElementById('deltaAicHint').textContent = `Recommended: ${DEFAULT_DELTA_AIC_THRESHOLD} or more`;
+        document.getElementById('deltaAicHint').textContent = `Default: ${DEFAULT_DELTA_AIC_THRESHOLD}; recommended range: 6-20`;
 
         const logEl = document.getElementById('consoleLog');
         const statusPill = document.getElementById('statusPill');
@@ -365,6 +371,8 @@
                 const deltaAicVal = Number.isFinite(rawDeltaAic) ? rawDeltaAic : DEFAULT_DELTA_AIC_THRESHOLD;
                 const rawSeed = parseInt(document.getElementById('paramSeed').value, 10);
                 const seedVal = Number.isFinite(rawSeed) ? rawSeed : 77;
+                const rawMinZ = parseFloat(document.getElementById('paramMinZ').value);
+                const minZVal = Number.isFinite(rawMinZ) ? rawMinZ : DEFAULT_MIN_Z_THRESHOLD;
 
                 const pythonCode = `
 import os
@@ -395,7 +403,7 @@ DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.
 MIN_VALID_JACKKNIFE_CHROMS = 3
 DELTA_AIC_THRESHOLD = ${deltaAicVal}
 DEFAULT_SEED = ${seedVal}
-MIN_MEAN_TO_SE_RATIO = 2.0
+MIN_MEAN_TO_SE_RATIO = ${minZVal}
 MIN_VALID_PARAM_VALUE = 0.01
 MIN_VALID_SE_VALUE = 0.01
 
@@ -416,10 +424,10 @@ def clean_val(v):
     return str(v)
 
 def single_exp(d, A, lam, c):
-    return A * np.exp(-lam * d) + c
+    return A * np.exp(-(lam - 0.01) * d) + c
 
 def double_exp(d, A1, lam1, A2, lam2, c):
-    return A1 * np.exp(-lam1 * d) + A2 * np.exp(-lam2 * d) + c
+    return A1 * np.exp(-(lam1 - 0.01) * d) + A2 * np.exp(-(lam2 - 0.01) * d) + c
 
 def compute_metrics(y_true, y_pred, num_params):
     n = len(y_true)

@@ -82,7 +82,7 @@ When finished, you will find a `Modified_dates_results` folder containing:
   * **`✓ DATES Chosen`** — The curves were too noisy, so the tool used the backup estimate from your original file.
   * **`No Valid Fit`** — No reliable estimate could be found.
 * **Spreadsheet (`summary_fits.xlsx`):** One row per file. Look at the last four columns for your final answer:
-  * **`CHOSEN T1`** & **`CHOSEN T1 SE`** — Your main estimated date (in generations ago) and its uncertainty.
+  * **`CHOSEN T1`** & **`CHOSEN T1 SE`** — Your main estimated date (in generations ago, using `exp(-(g - 1) * d)`) and its uncertainty.
   * **`CHOSEN T2`** & **`CHOSEN T2 SE`** — Your second estimated date (only filled in if two separate mixing events were reliably detected).
 
 *(When processing multiple folders with `--dir_list`, a master `combined_summary_fits.xlsx` file is also saved.)*
@@ -97,12 +97,13 @@ You can leave these at their defaults, or adjust them if needed:
 | :--- | :---: | :--- |
 | `--min_dist` | `0.45` | Ignores very short distances (noisy data near 0). |
 | `--max_dist` | `100.0` | Maximum distance included when fitting the curve. |
-| `--delta_aic` | `10.0` | How much better a 2-event fit must be before the tool picks it over a 1-event fit (higher = stricter). |
+| `--delta_aic` | `12.0` | How much better a 2-event fit must be before the tool picks it over a 1-event fit (higher = stricter; recommended range: `6-20`). |
 | `--seed` | `77` | Keeps results identical every time you re-run the same folder. |
+| `--min_z` | `2.25` | Minimum mean / SE (Z) ratio required to keep a fitted date estimate. |
 
 Example with custom settings:
 ```bash
-python dates_modified_fit.py --path "/path/to/your/folder" --min_dist 0.45 --max_dist 100.0 --delta_aic 10.0 --seed 77
+python dates_modified_fit.py --path "/path/to/your/folder" --min_dist 0.45 --max_dist 100.0 --delta_aic 12.0 --seed 77 --min_z 2.25
 ```
 
 ---

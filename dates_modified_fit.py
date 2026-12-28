@@ -39,8 +39,8 @@ DOUBLE_EXP_BOUNDS = ([0.0, 1e-6, 0.0, 1e-6, -np.inf], [np.inf, 10.0, np.inf, 10.
 MIN_VALID_JACKKNIFE_CHROMS = 3   # Minimum valid chromosomal fits required for SE
 
 # Model Selection & Quality Thresholds
-DELTA_AIC_THRESHOLD = 10.0       # Delta AIC (1-Exp - 2-Exp) cutoff (> threshold; recommended: 10 or more)
-MIN_MEAN_TO_SE_RATIO = 2.0       # Minimum mean / SE (Z) ratio required to retain T1 or T2
+DELTA_AIC_THRESHOLD = 12.0       # Delta AIC (1-Exp - 2-Exp) cutoff (> threshold; recommended range: 6-20)
+MIN_MEAN_TO_SE_RATIO = 2.25      # Minimum mean / SE (Z) ratio required to retain T1 or T2
 MIN_VALID_PARAM_VALUE = 0.01     # Minimum value required for a valid T estimate (>= 0.01)
 MIN_VALID_SE_VALUE = 0.01        # Minimum value required for a valid SE estimate (>= 0.01)
 
@@ -77,13 +77,13 @@ def clean_path_str(p_str):
 
 
 def single_exp(d, A, lam, c):
-  """Single exponential decay model: y(d) = A * exp(-lam * d) + c"""
-  return A * np.exp(-lam * d) + c
+  """Single exponential decay model: y(d) = A * exp(-(g-1) * d) + c (lam = g/100, d in cM)"""
+  return A * np.exp(-(lam - 0.01) * d) + c
 
 
 def double_exp(d, A1, lam1, A2, lam2, c):
-  """Double exponential decay model: y(d) = A1 * exp(-lam1 * d) + A2 * exp(-lam2 * d) + c"""
-  return A1 * np.exp(-lam1 * d) + A2 * np.exp(-lam2 * d) + c
+  """Double exponential decay model: y(d) = A1 * exp(-(g1-1) * d) + A2 * exp(-(g2-1) * d) + c (lam = g/100, d in cM)"""
+  return A1 * np.exp(-(lam1 - 0.01) * d) + A2 * np.exp(-(lam2 - 0.01) * d) + c
 
 
 def parse_jout_file(folder_path, file_stem=None):
@@ -539,20 +539,21 @@ def plot_fit(d, y, single_res, double_res, chosen_t1, chosen_t2, use_dates, titl
     plt.show()
 
 
-def is_valid_param(val, se):
-  """Checks whether val and se are finite, >= 0.01, and satisfy val / se >= 2.0."""
+def is_valid_param(val, se, min_z=MIN_MEAN_TO_SE_RATIO):
+  """Checks whether val and se are finite, >= 0.01, and satisfy val / se >= min_z."""
   if val is None or se is None:
     return False
   if not np.isfinite(val) or not np.isfinite(se):
     return False
   if val < MIN_VALID_PARAM_VALUE or se < MIN_VALID_SE_VALUE:
     return False
-  if (val / se) < MIN_MEAN_TO_SE_RATIO:
+  if (val / se) < min_z:
     return False
   return True
 
 
-def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD):
+def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD,
+    min_z=MIN_MEAN_TO_SE_RATIO):
   """Applies model selection rules for CHOSEN T1, CHOSEN T1 SE, CHOSEN T2, and CHOSEN T2 SE."""
   d_aic = row.get("DELTA AIC", np.nan)
   jout_gen = row.get("DATES GEN", np.nan)
@@ -560,7 +561,7 @@ def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD):
 
   g1_single = row.get("1-EXP GEN1", np.nan)
   se1_single = row.get("1-EXP SE", np.nan)
-  valid_single = is_valid_param(g1_single, se1_single)
+  valid_single = is_valid_param(g1_single, se1_single, min_z=min_z)
 
   use_double = (d_aic is not None) and np.isfinite(d_aic) and (d_aic > delta_aic_threshold)
 
@@ -572,8 +573,8 @@ def determine_chosen_t1_t2_and_se(row, delta_aic_threshold=DELTA_AIC_THRESHOLD):
     d_g2 = row.get("2-EXP GEN2", np.nan)
     d_se2 = row.get("2-EXP SE2", np.nan)
 
-    valid_d1 = is_valid_param(d_g1, d_se1)
-    valid_d2 = is_valid_param(d_g2, d_se2)
+    valid_d1 = is_valid_param(d_g1, d_se1, min_z=min_z)
+    valid_d2 = is_valid_param(d_g2, d_se2, min_z=min_z)
 
     if valid_d1 and valid_d2:
       t1, t1_se, t2, t2_se = d_g1, d_se1, d_g2, d_se2
@@ -699,6 +700,7 @@ def runfits(
     min_dist=DEFAULT_MIN_DIST,
     max_dist=DEFAULT_MAX_DIST,
     delta_aic_threshold=DELTA_AIC_THRESHOLD,
+    min_z=MIN_MEAN_TO_SE_RATIO,
     seed=DEFAULT_SEED,
     output_dir=None,
 ):
@@ -809,7 +811,7 @@ def runfits(
         }
 
         chosen_t1, chosen_t1_se, chosen_t2, chosen_t2_se, use_dates = (
-            determine_chosen_t1_t2_and_se(row_combined, delta_aic_threshold=delta_aic_threshold)
+            determine_chosen_t1_t2_and_se(row_combined, delta_aic_threshold=delta_aic_threshold, min_z=min_z)
         )
         row_combined["CHOSEN T1"] = chosen_t1
         row_combined["CHOSEN T1 SE"] = chosen_t1_se
@@ -884,13 +886,19 @@ if __name__ == "__main__":
       "--delta_aic",
       type=float,
       default=DELTA_AIC_THRESHOLD,
-      help=f"Delta AIC threshold for selecting 2-Exp model (recommended: {DELTA_AIC_THRESHOLD} or more)",
+      help=f"Delta AIC threshold for selecting 2-Exp model (default: {DELTA_AIC_THRESHOLD}; recommended range: 6-20)",
   )
   parser.add_argument(
       "--seed",
       type=int,
       default=DEFAULT_SEED,
       help=f"Random seed for reproducible 2-Exp multi-start initialization (default: {DEFAULT_SEED})",
+  )
+  parser.add_argument(
+      "--min_z",
+      type=float,
+      default=MIN_MEAN_TO_SE_RATIO,
+      help=f"Minimum mean / SE (Z) ratio required for valid T estimates (default: {MIN_MEAN_TO_SE_RATIO})",
   )
 
   args = parser.parse_args()
@@ -904,4 +912,5 @@ if __name__ == "__main__":
       max_dist=args.max_dist,
       delta_aic_threshold=args.delta_aic,
       seed=args.seed,
+      min_z=args.min_z,
   )

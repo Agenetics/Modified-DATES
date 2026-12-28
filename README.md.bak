@@ -1,0 +1,120 @@
+# Modified-DATES
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25607865.svg)](https://doi.org/10.5281/zenodo.25607865)
+
+A simple tool that estimates **when two ancestral populations mixed** (in generations ago) and checks whether there was **one mixing event or two separate events**.
+
+You can run it directly in your **web browser** (no coding or installation required) or with **Python** if you want to process many folders at once.
+
+---
+
+## Option 1: Use It in Your Web Browser (Easiest)
+
+1. Open the **Web Modified-DATES** page (`index.html`) or (https://agenetics.github.io/Modified-DATES/)
+2. Wait for packages to load and then click the upload box and select your folder of input files.
+   * *Want to try it first?* Click **"Click to download sample DATES output folder"** on the page, unzip it, and upload that folder.
+3. Click **Run Modified-DATES Pipeline**.
+4. Wait a moment for the charts and results table to appear. If browser throws a 'taking too long' popup, ignore it or press wait. This takes less than 30 seconds per folder.
+5. Click **Download Summary Excel (.xlsx)** to save your results, or click **Save PNG** under any chart.
+6. Currently only supports one folder upload at a time. For multiple folders, upload one folder and run, save the outputs. Then upload next folder and so on. For multiple folders, run the python file mentioned in Option 2 below.
+
+*Tip: Your files stay on your computer—nothing is uploaded to any server.*
+
+---
+
+## Option 2: Run It on Your Computer (For Multiple Folders)
+
+### What You Need
+* Python 3.8 or newer
+
+### Setup
+Open a terminal and run:
+```bash
+git clone https://github.com/Agenetics/Modified-DATES.git
+cd Modified-DATES
+pip install -r requirements.txt
+```
+
+### How to Run
+**For one folder** (runs on the included example folder by default):
+```bash
+python dates_modified_fit.py
+```
+
+**For your own folder:**
+```bash
+python dates_modified_fit.py --path "/path/to/your/folder"
+```
+*(You can paste Windows paths with quotes or backslashes—the tool cleans them up automatically.)*
+
+**For many folders at once:**
+Create a text file (for example, `folders.txt`) with one folder path per line:
+```text
+/path/to/folder_1
+/path/to/folder_2
+/path/to/folder_3
+```
+Then run:
+```bash
+python dates_modified_fit.py --dir_list folders.txt
+```
+
+---
+
+## What Files Should Be in Your Folder?
+
+To get both the **estimated dates** and their **error bars (uncertainty)**, put these files from your original analysis into the same folder:
+* Your main `.fit` data file(s)
+* The matching chromosome helper files (files ending in a separator and chromosome number `1` through `22`, such as `.out:1`–`.out:22` or `.out.1`–`.out.22`)
+* *Optional:* A `.map`, `.bim`, or `.snp` file if you want the error bars weighted by marker count
+* *Optional:* A `.jout`, `.out`, or `.log` file to serve as a backup estimate if the curve is too noisy to fit
+
+Extra text files (`README`, `HELP`, `NOTES`, etc.) are automatically ignored.
+
+---
+
+## How to Read Your Results
+
+When finished, you will find a `Modified_dates_results` folder containing:
+* **Charts (`<name>_fit.png`):** Shows your data points, the 1-event curve (red dashed line), and the 2-event curve (blue solid line). A badge in the top-left corner tells you which result the tool picked:
+  * **`✓ 2-Exp Chosen`** — Found two reliable mixing events.
+  * **`✓ 1-Exp Chosen`** — One mixing event fits best.
+  * **`✓ DATES Chosen`** — The curves were too noisy, so the tool used the backup estimate from your original file.
+  * **`No Valid Fit`** — No reliable estimate could be found.
+* **Spreadsheet (`summary_fits.xlsx`):** One row per file. Look at the last four columns for your final answer:
+  * **`CHOSEN T1`** & **`CHOSEN T1 SE`** — Your main estimated date (in generations ago) and its uncertainty.
+  * **`CHOSEN T2`** & **`CHOSEN T2 SE`** — Your second estimated date (only filled in if two separate mixing events were reliably detected).
+
+*(When processing multiple folders with `--dir_list`, a master `combined_summary_fits.xlsx` file is also saved.)*
+
+---
+
+## Optional Settings
+
+You can leave these at their defaults, or adjust them if needed:
+
+| Setting | Default | What It Does |
+| :--- | :---: | :--- |
+| `--min_dist` | `0.45` | Ignores very short distances (noisy data near 0). |
+| `--max_dist` | `100.0` | Maximum distance included when fitting the curve. |
+| `--delta_aic` | `10.0` | How much better a 2-event fit must be before the tool picks it over a 1-event fit (higher = stricter). |
+| `--seed` | `77` | Keeps results identical every time you re-run the same folder. |
+
+Example with custom settings:
+```bash
+python dates_modified_fit.py --path "/path/to/your/folder" --min_dist 0.45 --max_dist 100.0 --delta_aic 10.0 --seed 77
+```
+
+---
+
+## Citation
+
+If you use Modified-DATES in your research, please cite:
+
+> Kulkarni, A. (2026). *Modified-DATES: Automated Single- and Double-Exponential Decay Fitting Pipeline for DATES* (Version v1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25607865
+
+---
+
+## License
+
+This project is licensed under the **MIT Non-Commercial License** (Copyright © 2026 Ashish Kulkarni / Agenetics). It is free for academic, educational, and personal non-commercial use. **Commercial use is prohibited** without written permission. See [LICENSE](LICENSE) for full details.
